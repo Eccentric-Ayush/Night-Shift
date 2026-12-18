@@ -1,0 +1,92 @@
+{
+  "id": "night-shift-quality-gate",
+  "name": "Night Shift Quality Gate",
+  "description": "selector -> durable handoff -> fixer: one safe SonarQube issue is selected, written to a resumable manifest under runs/, then fixed by Tirion and retained only if checks pass.",
+  "entryNodeIds": [
+    "input"
+  ],
+  "outputNodeId": "final",
+  "nodes": [
+    {
+      "id": "input",
+      "kind": "input",
+      "label": "Pipeline input",
+      "description": "Initial request to start or resume one quality-gate run."
+    },
+    {
+      "id": "selector",
+      "kind": "agent",
+      "label": "Sonar Issue Selector",
+      "description": "Picks one safe low-severity maintainability issue and writes the durable handoff manifest.",
+      "config": {
+        "agentId": "sonar-selector",
+        "specFile": ".omega/agents/sonar-selector.json"
+      }
+    },
+    {
+      "id": "handoff",
+      "kind": "tool",
+      "label": "Durable handoff",
+      "description": "Atomically persists runs/<run-id>/state.json, handoff.json and events.jsonl via src/ledger.js so any restart resumes the same run and issue.",
+      "config": {
+        "tool": "ledger",
+        "module": "src/ledger.js",
+        "inputFrom": "nodes.selector"
+      }
+    },
+    {
+      "id": "fixer",
+      "kind": "agent",
+      "label": "Tirion Fixer",
+      "description": "Consumes the manifest, applies the minimal fix through Tirion, and retains it only when all required checks pass.",
+      "config": {
+        "agentId": "tirion-fixer",
+        "specFile": ".omega/agents/tirion-fixer.json"
+      }
+    },
+    {
+      "id": "final",
+      "kind": "output",
+      "label": "Final output",
+      "description": "Stable workflow result returned to callers.",
+      "config": {
+        "inputFrom": "nodes.fixer"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-selector",
+      "source": "input",
+      "target": "selector",
+      "kind": "next"
+    },
+    {
+      "id": "selector-handoff",
+      "source": "selector",
+      "target": "handoff",
+      "kind": "next"
+    },
+    {
+      "id": "handoff-fixer",
+      "source": "handoff",
+      "target": "fixer",
+      "kind": "next"
+    },
+    {
+      "id": "fixer-final",
+      "source": "fixer",
+      "target": "final",
+      "kind": "next"
+    }
+  ],
+  "metadata": {
+    "source": "hand-authored",
+    "agentIds": [
+      "sonar-selector",
+      "tirion-fixer"
+    ],
+    "omegaSchemaVersion": "2026-05-25",
+    "omegaSchemaArtifactKind": "workflow"
+  }
+}
