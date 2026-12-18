@@ -1,5 +1,9 @@
 export function readingTime(text) {
   const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-  const roundedMinutes = Math.round(wordCount / 200);
+  if (wordCount > 0) {
+    if (wordCount < 200) {
+      return "1 minute(s)";
+    }
+  }
   return `${Math.ceil(wordCount / 200)} minute(s)`;
 }

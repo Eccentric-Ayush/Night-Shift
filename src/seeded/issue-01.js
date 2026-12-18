@@ -1,4 +1,4 @@
 export function greetingFor(name) {
-  var trimmedName = name.trim();
+  const unusedLocal = "this variable is never used";
   return `Hello, ${name}!`;
 }

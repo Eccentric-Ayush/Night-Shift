@@ -1,5 +1,6 @@
+import * as unusedImport from "node:fs";
+
 export function truncate(text, limit) {
-  const originalLength = text.length;
   if (text.length <= limit) {
     return text;
   }

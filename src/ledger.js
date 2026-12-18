@@ -25,17 +25,18 @@ export function createRun(runId, runsRoot = "runs") {
   assertRunId(runId);
   const dir = runDir(runId, runsRoot);
   mkdirSync(dir, { recursive: true });
+  const timestamp = new Date().toISOString();
   const state = {
     schemaVersion: LEDGER_SCHEMA_VERSION,
     runId,
     phase: "created",
     attempts: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
-  writeStateAtomically(state, dir);
+  const persisted = writeStateAtomically(state, dir);
   appendEvent({ type: "run.created", runId }, dir);
-  return state;
+  return persisted;
 }
 
 export function readState(runId, runsRoot = "runs") {
