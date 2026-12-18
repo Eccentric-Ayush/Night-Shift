@@ -1,6 +1,13 @@
-import * as unusedImport from "node:path";
-
 export function countWords(text) {
   const trimmed = text.trim();
-  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+  let count = 0;
+  switch (true) {
+    case trimmed === "":
+      count = 0;
+    case trimmed.length > 0:
+      count = trimmed.split(/\s+/).length;
+    default:
+      count = trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+  }
+  return count;
 }

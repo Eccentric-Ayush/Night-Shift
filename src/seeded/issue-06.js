@@ -1,4 +1,12 @@
 export function normalizeEmail(email) {
-  function validateFormat() {}
-  return email.trim().toLowerCase();
+  let result = "";
+  trimAndLower:
+  switch (true) {
+    case email.trim() !== "":
+      result = email.trim().toLowerCase();
+      break;
+    default:
+      result = "";
+  }
+  return result;
 }
