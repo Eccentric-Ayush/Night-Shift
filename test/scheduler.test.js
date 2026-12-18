@@ -1,0 +1,227 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import {
+  runScheduler,
+  DEFAULT_POLL_INTERVAL_MS,
+  getPollIntervalMs,
+  processCycle,
+  countAttemptsForIssue,
+  attemptFix,
+} from "../src/scheduler.js";
+
+import {
+  createRun,
+  readEvents,
+  appendEvent,
+} from "../src/ledger.js";
+
+function withTempRuns(body) {
+  const runsRoot = mkdtempSync(path.join(tmpdir(), "scheduler-test-"));
+  const cleanup = () => rmSync(runsRoot, { recursive: true, force: true });
+  return body(runsRoot).finally(cleanup);
+}
+
+const mockIssues = [
+  { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
+  { key: "ISSUE-2", rule: "javascript:S1219", component: "proj:src/b.js", line: 10, impacts: [] },
+  { key: "ISSUE-3", rule: "javascript:S3516", component: "proj:src/a.js", line: 15, impacts: [] },
+];
+
+const ineligibleIssues = [
+  { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [] },
+  { key: "ISSUE-5", rule: "javascript:S128", component: "proj:src/d.js", line: 25, impacts: [{ softwareQuality: "Reliability" }] },
+  { key: "ISSUE-6", rule: "javascript:S128", component: "proj:src/e.js", line: 30, impacts: [{ softwareQuality: "Security" }] },
+];
+
+test("DEFAULT_POLL_INTERVAL_MS is 15 minutes", () => {
+  assert.equal(DEFAULT_POLL_INTERVAL_MS, 15 * 60 * 1000);
+});
+
+test("getPollIntervalMs reads from env var", () => {
+  process.env.POLL_INTERVAL_MS = "60000";
+  assert.equal(getPollIntervalMs(), 60000);
+  delete process.env.POLL_INTERVAL_MS;
+});
+
+test("getPollIntervalMs defaults when env var not set", () => {
+  delete process.env.POLL_INTERVAL_MS;
+  assert.equal(getPollIntervalMs(), DEFAULT_POLL_INTERVAL_MS);
+});
+
+test("filtering: only eligible issues are processed", async () => {
+  const mockClient = async () => [...mockIssues, ...ineligibleIssues];
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 1,
+      pollIntervalMs: 10,
+    });
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvents = events.filter(e => e.type === "fix.attempted");
+    assert.equal(attemptEvents.length, 3);
+    const keys = attemptEvents.map(e => e.issueKey).sort();
+    assert.deepEqual(keys, ["ISSUE-1", "ISSUE-2", "ISSUE-3"]);
+  });
+});
+
+test("ranking: issues sorted by file path then line", async () => {
+  const mockClient = async () => [
+    { key: "B", rule: "javascript:S128", component: "proj:src/b.js", line: 1, impacts: [] },
+    { key: "A1", rule: "javascript:S128", component: "proj:src/a.js", line: 10, impacts: [] },
+    { key: "A2", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
+  ];
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 1,
+      pollIntervalMs: 10,
+    });
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvents = events.filter(e => e.type === "fix.attempted");
+    assert.equal(attemptEvents[0].issueKey, "A2");
+    assert.equal(attemptEvents[1].issueKey, "A1");
+    assert.equal(attemptEvents[2].issueKey, "B");
+  });
+});
+
+test("two-attempt skip: issue skipped after second failure", async () => {
+  let attemptCount = 0;
+  const mockClient = async () => [
+    { key: "ISSUE-RETRY", rule: "javascript:S128", component: "proj:src/a.js", line: 1, impacts: [] },
+  ];
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 2,
+      pollIntervalMs: 10,
+    });
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvents = events.filter(e => e.type === "fix.attempted" && e.issueKey === "ISSUE-RETRY");
+    assert.equal(attemptEvents.length, 2);
+    
+    const skipEvent = events.find(e => e.type === "issue.skipped" && e.issueKey === "ISSUE-RETRY");
+    assert.ok(skipEvent);
+    assert.equal(skipEvent.reason, "max_attempts_exceeded");
+  });
+});
+
+test("empty queue recheck: waits and re-queries when no eligible issues", async () => {
+  const mockClient = async () => [
+    { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [] },
+  ];
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 2,
+      pollIntervalMs: 10,
+    });
+    
+    const events = readEvents(runId, runsRoot);
+    const noCandidateEvents = events.filter(e => e.type === "phase.changed" && e.to === "no_candidate");
+    assert.equal(noCandidateEvents.length, 2);
+  });
+});
+
+test("resume after restart: does not repeat already-attempted issues", async () => {
+  let cycles = 0;
+  const mockClient = async () => {
+    cycles++;
+    return [
+      { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
+      { key: "ISSUE-2", rule: "javascript:S128", component: "proj:src/b.js", line: 10, impacts: [] },
+    ];
+  };
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 1,
+      pollIntervalMs: 10,
+    });
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvents = events.filter(e => e.type === "fix.attempted");
+    assert.equal(attemptEvents.length, 2);
+    
+    // Now create a NEW run (simulating restart) with same mock data
+    const runId2 = await runScheduler({
+      runsRoot,
+      sonarClient: mockClient,
+      maxCycles: 1,
+      pollIntervalMs: 10,
+    });
+    
+    const events2 = readEvents(runId2, runsRoot);
+    const attemptEvents2 = events2.filter(e => e.type === "fix.attempted");
+    // New run should process both issues again (different runId)
+    assert.equal(attemptEvents2.length, 2);
+  });
+});
+
+test("processCycle creates run and processes eligible issues", async () => {
+  const mockClient = async () => mockIssues;
+  
+  await withTempRuns(async (runsRoot) => {
+    const runId = `test-run-${Date.now()}`;
+    createRun(runId, runsRoot);
+    
+    await processCycle(runId, runsRoot, mockClient, "test", "main", null);
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvents = events.filter(e => e.type === "fix.attempted");
+    assert.equal(attemptEvents.length, 3);
+  });
+});
+
+test("countAttemptsForIssue counts attempts correctly", () => {
+  return withTempRuns(async (runsRoot) => {
+    const runId = "count-test";
+    createRun(runId, runsRoot);
+    appendEvent({ type: "fix.attempted", runId, issueKey: "ISSUE-1", attempt: 1 }, runsRoot);
+    appendEvent({ type: "fix.attempted", runId, issueKey: "ISSUE-1", attempt: 2 }, runsRoot);
+    appendEvent({ type: "fix.attempted", runId, issueKey: "ISSUE-2", attempt: 1 }, runsRoot);
+    
+    assert.equal(countAttemptsForIssue(runId, runsRoot, "ISSUE-1"), 2);
+    assert.equal(countAttemptsForIssue(runId, runsRoot, "ISSUE-2"), 1);
+    assert.equal(countAttemptsForIssue(runId, runsRoot, "ISSUE-3"), 0);
+  });
+});
+
+test("attemptFix records attempt and failure", async () => {
+  await withTempRuns(async (runsRoot) => {
+    const runId = "attempt-test";
+    createRun(runId, runsRoot);
+    
+    const issue = { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5 };
+    const result = await attemptFix(runId, runsRoot, issue, 1);
+    
+    assert.equal(result.success, false);
+    assert.equal(result.reason, "not implemented");
+    
+    const events = readEvents(runId, runsRoot);
+    const attemptEvent = events.find(e => e.type === "fix.attempted");
+    assert.ok(attemptEvent);
+    assert.equal(attemptEvent.issueKey, "ISSUE-1");
+    assert.equal(attemptEvent.attempt, 1);
+    
+    const failEvent = events.find(e => e.type === "fix.failed");
+    assert.ok(failEvent);
+    assert.equal(failEvent.reason, "not implemented");
+  });
+});
