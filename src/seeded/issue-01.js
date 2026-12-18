@@ -1,4 +1,12 @@
 export function greetingFor(name) {
-  const unusedLocal = "this variable is never used";
-  return `Hello, ${name}!`;
+  let prefix = "";
+  switch (name) {
+    case "Ada":
+      prefix = "Hello";
+    case "Bob":
+      prefix = "Hi";
+    default:
+      prefix = "Hello";
+  }
+  return `${prefix}, ${name}!`;
 }
