@@ -1,4 +1,4 @@
 export function greetingFor(name) {
-  const trimmedName = name.trim();
+  var trimmedName = name.trim();
   return `Hello, ${name}!`;
 }

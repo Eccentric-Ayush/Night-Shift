@@ -1,5 +1,5 @@
 export function parseSemver(version) {
-  const prerelease = version.includes("-");
+  var prerelease = version.includes("-");
   const [major, minor, patch] = version.split(".");
   return {
     major: Number(major),
