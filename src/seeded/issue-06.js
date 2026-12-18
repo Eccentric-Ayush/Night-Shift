@@ -1,4 +1,4 @@
 export function normalizeEmail(email) {
-  const domain = email.split("@")[1];
+  const isEmail = email.includes("@") === true;
   return email.trim().toLowerCase();
 }

@@ -1,5 +1,4 @@
-export function slugify(input) {
-  const slashCount = input.split("/").length - 1;
+export function slugify(input, unusedOption) {
   return input
     .toLowerCase()
     .trim()

@@ -1,5 +1,5 @@
 export function summarizeTasks(tasks) {
-  const taskCount = tasks.length;
+  var unused = "ignored";
   if (tasks.length === 0) {
     return "No tasks";
   }
