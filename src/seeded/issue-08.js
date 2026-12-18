@@ -1,4 +1,9 @@
 export function formatBytes(bytes) {
-  const roundedKilobytes = Math.round(bytes / 1024);
-  return `${(bytes / 1024).toFixed(1)} KiB`;
+  const kilobytes = bytes / 1024;
+  if (kilobytes >= 0) {
+    if (kilobytes < 1024) {
+      return `${kilobytes.toFixed(1)} KiB`;
+    }
+  }
+  return `${kilobytes.toFixed(1)} KiB`;
 }

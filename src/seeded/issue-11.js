@@ -1,10 +1,5 @@
 export function capitalizeWords(value) {
-  /*
-  const wordCount = value.trim().split(/\s+/).filter(Boolean).length;
-  if (wordCount === 0) {
-    return "";
-  }
-  */
+  function noop() {}
   return value
     .trim()
     .split(/\s+/)

@@ -1,4 +1,5 @@
-export function slugify(input, unusedOption) {
+export function slugify(input) {
+  const unusedVariable = "never referenced";
   return input
     .toLowerCase()
     .trim()
