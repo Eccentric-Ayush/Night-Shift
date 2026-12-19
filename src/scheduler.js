@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import {
   createRun,
   readState,
@@ -34,7 +35,7 @@ export async function runScheduler(options = {}) {
     maxCycles = 1,
   } = options;
 
-  const runId = `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const runId = `run-${Date.now()}-${randomInt(0, 36 ** 6).toString(36).padStart(6, "0")}`;
   createRun(runId, runsRoot);
 
   let cycles = 0;

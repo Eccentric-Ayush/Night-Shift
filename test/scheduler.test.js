@@ -26,15 +26,15 @@ function withTempRuns(body) {
 }
 
 const mockIssues = [
-  { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
-  { key: "ISSUE-2", rule: "javascript:S1219", component: "proj:src/b.js", line: 10, impacts: [] },
-  { key: "ISSUE-3", rule: "javascript:S3516", component: "proj:src/a.js", line: 15, impacts: [] },
+  { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+  { key: "ISSUE-2", rule: "javascript:S1219", component: "proj:src/b.js", line: 10, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+  { key: "ISSUE-3", rule: "javascript:S3516", component: "proj:src/a.js", line: 15, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
 ];
 
 const ineligibleIssues = [
-  { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [] },
-  { key: "ISSUE-5", rule: "javascript:S128", component: "proj:src/d.js", line: 25, impacts: [{ softwareQuality: "Reliability" }] },
-  { key: "ISSUE-6", rule: "javascript:S128", component: "proj:src/e.js", line: 30, impacts: [{ softwareQuality: "Security" }] },
+  { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+  { key: "ISSUE-5", rule: "javascript:S128", component: "proj:src/d.js", line: 25, impacts: [{ softwareQuality: "Reliability" }], severity: "BLOCKER", type: "CODE_SMELL" },
+  { key: "ISSUE-6", rule: "javascript:S128", component: "proj:src/e.js", line: 30, impacts: [{ softwareQuality: "Security" }], severity: "BLOCKER", type: "CODE_SMELL" },
 ];
 
 test("DEFAULT_POLL_INTERVAL_MS is 15 minutes", () => {
@@ -73,9 +73,9 @@ test("filtering: only eligible issues are processed", async () => {
 
 test("ranking: issues sorted by file path then line", async () => {
   const mockClient = async () => [
-    { key: "B", rule: "javascript:S128", component: "proj:src/b.js", line: 1, impacts: [] },
-    { key: "A1", rule: "javascript:S128", component: "proj:src/a.js", line: 10, impacts: [] },
-    { key: "A2", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
+    { key: "B", rule: "javascript:S128", component: "proj:src/b.js", line: 1, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+    { key: "A1", rule: "javascript:S128", component: "proj:src/a.js", line: 10, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+    { key: "A2", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
   await withTempRuns(async (runsRoot) => {
@@ -97,7 +97,7 @@ test("ranking: issues sorted by file path then line", async () => {
 test("two-attempt skip: issue skipped after second failure", async () => {
   let attemptCount = 0;
   const mockClient = async () => [
-    { key: "ISSUE-RETRY", rule: "javascript:S128", component: "proj:src/a.js", line: 1, impacts: [] },
+    { key: "ISSUE-RETRY", rule: "javascript:S128", component: "proj:src/a.js", line: 1, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
   await withTempRuns(async (runsRoot) => {
@@ -120,7 +120,7 @@ test("two-attempt skip: issue skipped after second failure", async () => {
 
 test("empty queue recheck: waits and re-queries when no eligible issues", async () => {
   const mockClient = async () => [
-    { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [] },
+    { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
   await withTempRuns(async (runsRoot) => {
@@ -142,8 +142,8 @@ test("resume after restart: does not repeat already-attempted issues", async () 
   const mockClient = async () => {
     cycles++;
     return [
-      { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [] },
-      { key: "ISSUE-2", rule: "javascript:S128", component: "proj:src/b.js", line: 10, impacts: [] },
+      { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+      { key: "ISSUE-2", rule: "javascript:S128", component: "proj:src/b.js", line: 10, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
     ];
   };
   
@@ -208,7 +208,7 @@ test("attemptFix records attempt and failure", async () => {
     const runId = "attempt-test";
     createRun(runId, runsRoot);
     
-    const issue = { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5 };
+    const issue = { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, severity: "BLOCKER", type: "CODE_SMELL" };
     const result = await attemptFix(runId, runsRoot, issue, 1);
     
     assert.equal(result.success, false);

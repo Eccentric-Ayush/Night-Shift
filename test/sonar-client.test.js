@@ -27,28 +27,28 @@ test("EXCLUDED_IMPACTS contains Reliability and Security", () => {
   assert.deepEqual(EXCLUDED_IMPACTS, ["Reliability", "Security"]);
 });
 
-test("isEligibleIssue returns true for allowed rule without excluded impacts", () => {
-  const issue = { rule: "javascript:S128", impacts: [] };
+test("isEligibleIssue returns true for BLOCKER issue from allowed rule without excluded impacts", () => {
+  const issue = { rule: "javascript:S128", severity: "BLOCKER", type: "CODE_SMELL", impacts: [] };
   assert.equal(isEligibleIssue(issue), true);
 });
 
 test("isEligibleIssue returns false for rule not in allowlist", () => {
-  const issue = { rule: "javascript:S1481", impacts: [] };
+  const issue = { rule: "javascript:S1481", severity: "BLOCKER", type: "CODE_SMELL", impacts: [] };
   assert.equal(isEligibleIssue(issue), false);
 });
 
-test("isEligibleIssue returns false when impact includes Reliability", () => {
-  const issue = { rule: "javascript:S128", impacts: [{ softwareQuality: "Reliability" }] };
+test("isEligibleIssue returns false for BLOCKER issue from allowed rule when impact includes Reliability", () => {
+  const issue = { rule: "javascript:S128", severity: "BLOCKER", type: "CODE_SMELL", impacts: [{ softwareQuality: "Reliability" }] };
   assert.equal(isEligibleIssue(issue), false);
 });
 
 test("isEligibleIssue returns false when impact includes Security", () => {
-  const issue = { rule: "javascript:S128", impacts: [{ softwareQuality: "Security" }] };
+  const issue = { rule: "javascript:S128", severity: "BLOCKER", type: "CODE_SMELL", impacts: [{ softwareQuality: "Security" }] };
   assert.equal(isEligibleIssue(issue), false);
 });
 
 test("isEligibleIssue returns true when impact includes Maintainability only", () => {
-  const issue = { rule: "javascript:S128", impacts: [{ softwareQuality: "Maintainability" }] };
+  const issue = { rule: "javascript:S128", severity: "BLOCKER", type: "CODE_SMELL", impacts: [{ softwareQuality: "Maintainability" }] };
   assert.equal(isEligibleIssue(issue), true);
 });
 

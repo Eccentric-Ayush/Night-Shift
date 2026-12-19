@@ -30,9 +30,21 @@ export async function fetchSonarIssues(projectKey, branch = "main", token) {
 
 export function loadProjectKey(configPath = "sonar-project.properties") {
   const content = readFileSync(configPath, "utf8");
-  const match = content.match(/^sonar\.projectKey\s*=\s*(.+)$/m);
-  if (!match) throw new Error("sonar.projectKey not found in " + configPath);
-  return match[1].trim();
+  const prefix = "sonar.projectKey";
+  for (const rawLine of content.split("\n")) {
+    const line = rawLine.trim();
+    if (!line.startsWith(prefix)) continue;
+    const afterKey = line.slice(prefix.length);
+    let i = 0;
+    while (i < afterKey.length && (afterKey[i] === " " || afterKey[i] === "\t")) i++;
+    if (afterKey[i] !== "=") continue;
+    i++;
+    while (i < afterKey.length && (afterKey[i] === " " || afterKey[i] === "\t")) i++;
+    const value = afterKey.slice(i).trim();
+    if (value.length === 0) continue;
+    return value;
+  }
+  throw new Error("sonar.projectKey not found in " + configPath);
 }
 
 export function isEligibleIssue(issue) {
