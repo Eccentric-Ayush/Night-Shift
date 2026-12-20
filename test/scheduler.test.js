@@ -22,7 +22,30 @@ import {
 function withTempRuns(body) {
   const runsRoot = mkdtempSync(path.join(tmpdir(), "scheduler-test-"));
   const cleanup = () => rmSync(runsRoot, { recursive: true, force: true });
-  return body(runsRoot).finally(cleanup);
+  // Scheduling tests must not spawn a real Tirion: the default fix runner is
+  // replaced with one that only records ledger events, keeping these tests
+  // about selection, ranking and retry policy.
+  const fix = async (runId, ledgerRoot, issue, attemptNumber) => {
+    appendEvent(
+      {
+        type: "fix.attempted",
+        runId,
+        issueKey: issue.key,
+        attempt: attemptNumber,
+        rule: issue.rule,
+        filePath: issue.component?.replace(/^[^:]+:/, ""),
+        line: issue.line,
+      },
+      ledgerRoot,
+    );
+    const reason = "stubbed fixer";
+    appendEvent(
+      { type: "fix.failed", runId, issueKey: issue.key, attempt: attemptNumber, reason },
+      ledgerRoot,
+    );
+    return { success: false, reason };
+  };
+  return body(runsRoot, { fix }).finally(cleanup);
 }
 
 const mockIssues = [
@@ -55,12 +78,13 @@ test("getPollIntervalMs defaults when env var not set", () => {
 test("filtering: only eligible issues are processed", async () => {
   const mockClient = async () => [...mockIssues, ...ineligibleIssues];
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = await runScheduler({
       runsRoot,
       sonarClient: mockClient,
       maxCycles: 1,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events = readEvents(runId, runsRoot);
@@ -78,12 +102,13 @@ test("ranking: issues sorted by file path then line", async () => {
     { key: "A2", rule: "javascript:S128", component: "proj:src/a.js", line: 5, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = await runScheduler({
       runsRoot,
       sonarClient: mockClient,
       maxCycles: 1,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events = readEvents(runId, runsRoot);
@@ -100,12 +125,13 @@ test("two-attempt skip: issue skipped after second failure", async () => {
     { key: "ISSUE-RETRY", rule: "javascript:S128", component: "proj:src/a.js", line: 1, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = await runScheduler({
       runsRoot,
       sonarClient: mockClient,
       maxCycles: 2,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events = readEvents(runId, runsRoot);
@@ -123,12 +149,13 @@ test("empty queue recheck: waits and re-queries when no eligible issues", async 
     { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
   ];
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = await runScheduler({
       runsRoot,
       sonarClient: mockClient,
       maxCycles: 2,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events = readEvents(runId, runsRoot);
@@ -147,12 +174,13 @@ test("resume after restart: does not repeat already-attempted issues", async () 
     ];
   };
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = await runScheduler({
       runsRoot,
       sonarClient: mockClient,
       maxCycles: 1,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events = readEvents(runId, runsRoot);
@@ -165,6 +193,7 @@ test("resume after restart: does not repeat already-attempted issues", async () 
       sonarClient: mockClient,
       maxCycles: 1,
       pollIntervalMs: 10,
+      ...options,
     });
     
     const events2 = readEvents(runId2, runsRoot);
@@ -177,11 +206,11 @@ test("resume after restart: does not repeat already-attempted issues", async () 
 test("processCycle creates run and processes eligible issues", async () => {
   const mockClient = async () => mockIssues;
   
-  await withTempRuns(async (runsRoot) => {
+  await withTempRuns(async (runsRoot, options) => {
     const runId = `test-run-${Date.now()}`;
     createRun(runId, runsRoot);
     
-    await processCycle(runId, runsRoot, mockClient, "test", "main", null);
+    await processCycle(runId, runsRoot, mockClient, "test", "main", null, options);
     
     const events = readEvents(runId, runsRoot);
     const attemptEvents = events.filter(e => e.type === "fix.attempted");
@@ -203,25 +232,25 @@ test("countAttemptsForIssue counts attempts correctly", () => {
   });
 });
 
-test("attemptFix records attempt and failure", async () => {
-  await withTempRuns(async (runsRoot) => {
-    const runId = "attempt-test";
+test("processCycle skips an issue after two failed attempts", async () => {
+  await withTempRuns(async (runsRoot, options) => {
+    const runId = "cycle-test";
     createRun(runId, runsRoot);
     
-    const issue = { key: "ISSUE-1", rule: "javascript:S128", component: "proj:src/a.js", line: 5, severity: "BLOCKER", type: "CODE_SMELL" };
-    const result = await attemptFix(runId, runsRoot, issue, 1);
+    const mockClient = async () => [
+      { key: "ISSUE-RETRY", rule: "javascript:S128", component: "proj:src/a.js", line: 1, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },
+    ];
     
-    assert.equal(result.success, false);
-    assert.equal(result.reason, "not implemented");
+    // The stubbed fixer always fails, so the second cycle must skip the issue.
+    await processCycle(runId, runsRoot, mockClient, "test", "main", null, options);
+    await processCycle(runId, runsRoot, mockClient, "test", "main", null, options);
     
     const events = readEvents(runId, runsRoot);
-    const attemptEvent = events.find(e => e.type === "fix.attempted");
-    assert.ok(attemptEvent);
-    assert.equal(attemptEvent.issueKey, "ISSUE-1");
-    assert.equal(attemptEvent.attempt, 1);
+    const failEvents = events.filter(e => e.type === "fix.failed" && e.issueKey === "ISSUE-RETRY");
+    assert.equal(failEvents.length, 2);
     
-    const failEvent = events.find(e => e.type === "fix.failed");
-    assert.ok(failEvent);
-    assert.equal(failEvent.reason, "not implemented");
+    const skipEvent = events.find(e => e.type === "issue.skipped" && e.issueKey === "ISSUE-RETRY");
+    assert.ok(skipEvent);
+    assert.equal(skipEvent.reason, "max_attempts_exceeded");
   });
 });

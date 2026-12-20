@@ -1,0 +1,650 @@
+import { spawn } from "node:child_process";
+import { randomInt } from "node:crypto";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+
+import { appendEvent, readEvents, updatePhase } from "./ledger.js";
+
+export const DEFAULT_TIRION_PROFILE = "openai_compatible";
+export const DEFAULT_TIRION_MODEL = "qwen/qwen4-35b-a3b";
+export const DEFAULT_TIRION_TIMEOUT_SECONDS = 600;
+export const DEFAULT_FALLBACK_MODELS = Object.freeze([
+  "minimaxai/minimax-m3.1-flash",
+  "moonshotai/kimi-k3.1-pro",
+]);
+export const MAX_ATTEMPTS_PER_MODEL = 3;
+export const TIMEOUT_EXIT_CODE = 143;
+export const PROVIDER_EXIT_CODE = 75;
+export const WORKTREES_DIR = "worktrees";
+
+// Exit 75 is Tirion's provider-failure code. Exit 143 is a timeout and is
+// classified separately, as a failed attempt.
+const PROVIDER_FAILURE_EXIT_CODES = new Set([75]);
+const TRANSIENT_TEXT_MARKERS = [
+  "http 400",
+  "http 429",
+  "status 400",
+  "status 429",
+  "http 500",
+  "http 502",
+  "http 503",
+  "http 504",
+  "internal server error",
+  "bad gateway",
+  "service unavailable",
+  "gateway timeout",
+  "degraded",
+  "rate limit",
+  "rate-limit",
+  "ratelimit",
+  "too many requests",
+];
+const BASE_BACKOFF_MS = 1000;
+const MAX_BACKOFF_MS = 30000;
+const GIT_TIMEOUT_MS = 60000;
+const CHECK_TIMEOUT_MS = 300000;
+
+function parseTimeoutSeconds(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
+function parseFallbackModels(raw) {
+  if (typeof raw !== "string" || raw.trim() === "") return null;
+  const models = raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  if (models.length === 0) return null;
+  return models;
+}
+
+export function loadFixerConfig(env = process.env) {
+  const profile =
+    typeof env.NS_TIRION_PROFILE === "string" && env.NS_TIRION_PROFILE.trim() !== ""
+      ? env.NS_TIRION_PROFILE.trim()
+      : DEFAULT_TIRION_PROFILE;
+  const model =
+    typeof env.NS_TIRION_MODEL === "string" && env.NS_TIRION_MODEL.trim() !== ""
+      ? env.NS_TIRION_MODEL.trim()
+      : DEFAULT_TIRION_MODEL;
+  const timeoutSeconds =
+    parseTimeoutSeconds(env.NS_TIRION_TIMEOUT) ?? DEFAULT_TIRION_TIMEOUT_SECONDS;
+  const fallbackModels = parseFallbackModels(env.NS_TIRION_FALLBACK_MODELS) ?? [
+    ...DEFAULT_FALLBACK_MODELS,
+  ];
+  return { profile, model, timeoutSeconds, fallbackModels };
+}
+
+export function buildTirionArgs({
+  worktreeDir,
+  sessionId,
+  prompt,
+  config,
+  resultFile,
+  resumeExisting = false,
+}) {
+  const args = [
+    "--cd",
+    worktreeDir,
+    "--session-id",
+    sessionId,
+  ];
+  if (resumeExisting) args.push("--resume-existing");
+  args.push(
+    "--prompt",
+    prompt,
+    "--prompt-permission-mode",
+    "fail-on-ask",
+    "--timeout",
+    String(config.timeoutSeconds),
+    "--no-subagents",
+    "--format",
+    "result-json",
+    "--result-file",
+    resultFile,
+    "--build-provider-profile",
+    config.profile,
+    "--build-base-model",
+    config.model,
+  );
+  return args;
+}
+
+function hasTransientMarker(text) {
+  const haystack = text.toLowerCase();
+  for (const marker of TRANSIENT_TEXT_MARKERS) {
+    if (haystack.includes(marker)) return true;
+  }
+  return false;
+}
+
+export function classifyTirionResult({ exitCode, stdout, stderr, timedOut }) {
+  if (timedOut || exitCode === TIMEOUT_EXIT_CODE) {
+    return { kind: "failed_attempt", reason: "timeout" };
+  }
+  if (exitCode === 0) {
+    return { kind: "ran", reason: null };
+  }
+  const text = `${stdout ?? ""}\n${stderr ?? ""}`;
+  if (PROVIDER_FAILURE_EXIT_CODES.has(exitCode) || hasTransientMarker(text)) {
+    return {
+      kind: "transient",
+      reason: `provider error (exit ${exitCode})`,
+    };
+  }
+  const detail = text.trim();
+  return {
+    kind: "failed_attempt",
+    reason: `tirion exited with code ${exitCode}: ${detail}`,
+  };
+}
+
+export function buildPromptText(issue) {
+  const lines = [
+    `Fix SonarQube issue ${issue.key}.`,
+    `File: ${issue.filePath}`,
+    `Line: ${issue.line}`,
+    `Rule: ${issue.rule}`,
+    `Message: ${issue.message}`,
+    "",
+    "Requirements:",
+    "- Make the smallest fix that resolves this issue.",
+    "- Edit only the named file.",
+    "- Add no dependencies.",
+    "- Do not run commands other than the ones needed for the fix.",
+    "- Ask no questions.",
+  ];
+  return lines.join("\n");
+}
+
+export function branchNameForIssueKey(issueKey) {
+  const slug = String(issueKey)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+  return `fix/${slug}`;
+}
+
+function runCapture(command, args, options = {}) {
+  const { timeoutMs = GIT_TIMEOUT_MS, cwd } = options;
+  return new Promise((resolve, reject) => {
+    let child;
+    try {
+      child = spawn(command, args, { cwd });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+    }, timeoutMs);
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ exitCode: code ?? 1, stdout, stderr, timedOut });
+    });
+  });
+}
+
+async function git(args, options = {}) {
+  return runCapture("git", args, options);
+}
+
+async function defaultSpawnTirion(command, args, options = {}) {
+  return runCapture(command, args, { ...options, timeoutMs: CHECK_TIMEOUT_MS });
+}
+
+function backoffDelayMs(attempt) {
+  const capped = Math.min(BASE_BACKOFF_MS * 2 ** (attempt - 1), MAX_BACKOFF_MS);
+  const half = Math.ceil(capped / 2);
+  return half + randomInt(0, half + 1);
+}
+
+function worktreePathFor(repoRoot, issueKey) {
+  const branch = branchNameForIssueKey(issueKey);
+  return path.join(repoRoot, WORKTREES_DIR, branch);
+}
+
+// runsRoot may be absolute (tests) or repo-relative (production "runs").
+function resolveRunsRoot(repoRoot, runsRoot) {
+  return path.isAbsolute(runsRoot) ? runsRoot : path.join(repoRoot, runsRoot);
+}
+
+function findRetainedEvent(runId, runsRoot, issueKey) {
+  const events = readEvents(runId, runsRoot);
+  for (const event of events) {
+    if (
+      event.type === "fix.retained" &&
+      event.issueKey === issueKey &&
+      typeof event.commit === "string" &&
+      event.commit !== ""
+    ) {
+      return event;
+    }
+  }
+  return null;
+}
+
+async function branchPointsAt(repoRoot, branch, commit) {
+  const result = await git(["-C", repoRoot, "rev-list", "--max-count=1", branch]);
+  if (result.exitCode !== 0) return false;
+  return result.stdout.trim() === commit;
+}
+
+// A retained fix must not be repeated: the ledger event alone is not enough,
+// the commit has to still exist and hold the issue key after a restart.
+async function findRetainedCommit(runId, runsRoot, issueKey, repoRoot) {
+  const event = findRetainedEvent(runId, runsRoot, issueKey);
+  if (!event) return null;
+  const verify = await git([
+    "-C",
+    repoRoot,
+    "log",
+    "-1",
+    "--format=%H%n%s",
+    event.commit,
+  ]);
+  if (verify.exitCode !== 0) return null;
+  const [sha, subject] = verify.stdout.trim().split("\n");
+  if (!subject || !subject.includes(issueKey)) return null;
+  return sha;
+}
+
+async function addWorktree(repoRoot, worktreePath, branch, baseCommit, runsRoot) {
+  const worktreesRoot = path.join(repoRoot, runsRoot, WORKTREES_DIR);
+  mkdirSync(worktreesRoot, { recursive: true });
+  const show = await git(["-C", repoRoot, "rev-parse", "--verify", "--quiet", branch]);
+  if (show.exitCode === 0) {
+    if (!(await branchPointsAt(repoRoot, branch, baseCommit))) {
+      return {
+        ok: false,
+        reason: `branch ${branch} exists but does not start at ${baseCommit}`,
+      };
+    }
+    if (existsSync(worktreePath)) {
+      rmSync(worktreePath, { recursive: true, force: true });
+    }
+    const attach = await git([
+      "-C",
+      repoRoot,
+      "worktree",
+      "add",
+      worktreePath,
+      branch,
+    ]);
+    if (attach.exitCode !== 0) {
+      return { ok: false, reason: `git worktree add failed: ${attach.stderr.trim()}` };
+    }
+    return { ok: true, createdBranch: false };
+  }
+  if (existsSync(worktreePath)) {
+    rmSync(worktreePath, { recursive: true, force: true });
+  }
+  const add = await git([
+    "-C",
+    repoRoot,
+    "worktree",
+    "add",
+    "-b",
+    branch,
+    worktreePath,
+    baseCommit,
+  ]);
+  if (add.exitCode !== 0) {
+    return { ok: false, reason: `git worktree add failed: ${add.stderr.trim()}` };
+  }
+  return { ok: true, createdBranch: true };
+}
+
+async function listChangedFiles(worktreePath) {
+  const unstaged = await git(["-C", worktreePath, "diff", "--name-only"], {
+    cwd: worktreePath,
+  });
+  const staged = await git(["-C", worktreePath, "diff", "--cached", "--name-only"], {
+    cwd: worktreePath,
+  });
+  const untracked = await git(
+    ["-C", worktreePath, "ls-files", "--others", "--exclude-standard"],
+    { cwd: worktreePath },
+  );
+  if (unstaged.exitCode !== 0 || staged.exitCode !== 0 || untracked.exitCode !== 0) {
+    return { ok: false, reason: "could not list changed files" };
+  }
+  const files = new Set();
+  for (const line of `${unstaged.stdout}\n${staged.stdout}\n${untracked.stdout}`.split("\n")) {
+    const file = line.trim();
+    if (file !== "") files.add(file);
+  }
+  return { ok: true, files: [...files] };
+}
+
+function checkRunner(command, args) {
+  return () => runCapture(command, args, { timeoutMs: CHECK_TIMEOUT_MS });
+}
+
+const DEFAULT_CHECK_RUNNERS = Object.freeze({
+  "npm test": checkRunner("npm", ["test"]),
+});
+
+async function runRequiredChecks(worktreePath, checks, runners) {
+  for (const check of checks) {
+    const runner = runners[check];
+    if (!runner) {
+      return { ok: false, reason: `unknown required check: ${check}` };
+    }
+    const result = await runner();
+    if (result.exitCode !== 0) {
+      const output = `${result.stdout}\n${result.stderr}`.trim();
+      const tail = output.split("\n").slice(-5).join("\n");
+      return { ok: false, reason: `check ${check} failed: ${tail}` };
+    }
+  }
+  return { ok: true };
+}
+
+async function commitFix(worktreePath, issueKey) {
+  const add = await git(["-C", worktreePath, "add", "-A"], { cwd: worktreePath });
+  if (add.exitCode !== 0) {
+    return { ok: false, reason: `git add failed: ${add.stderr.trim()}` };
+  }
+  const message = `Fix ${issueKey}: minimal fix for ${issueKey} (night-shift quality gate)`;
+  // Identity flags keep the commit working in sandboxes without a global git
+  // identity; -C paths above make this deterministic regardless of cwd.
+  const commit = await git(
+    [
+      "-C",
+      worktreePath,
+      "-c",
+      "user.name=Night Shift Fixer",
+      "-c",
+      "user.email=night-shift@localhost",
+      "commit",
+      "-m",
+      message,
+    ],
+    { cwd: worktreePath },
+  );
+  if (commit.exitCode !== 0) {
+    const detail = `${commit.stderr}\n${commit.stdout}`.trim();
+    return { ok: false, reason: `git commit failed: ${detail}` };
+  }
+  const rev = await git(["-C", worktreePath, "rev-parse", "HEAD"], {
+    cwd: worktreePath,
+  });
+  return { ok: true, commit: rev.stdout.trim() };
+}
+
+async function discardWorktree(repoRoot, worktreePath, branch) {
+  await git(["-C", repoRoot, "worktree", "remove", "--force", worktreePath]);
+  await git(["-C", repoRoot, "branch", "-D", branch]);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function verifyCandidate({ worktreePath, issue, checks, runners }) {
+  const listed = await listChangedFiles(worktreePath);
+  if (!listed.ok) return { ok: false, reason: listed.reason };
+  for (const file of listed.files) {
+    if (file !== issue.filePath) {
+      return { ok: false, reason: `diff touches ${file}; only ${issue.filePath} may change` };
+    }
+  }
+  if (!listed.files.includes(issue.filePath)) {
+    return { ok: false, reason: `tirion made no change to ${issue.filePath}` };
+  }
+  const diffCheck = await git(["-C", worktreePath, "diff", "--check"], {
+    cwd: worktreePath,
+  });
+  if (diffCheck.exitCode !== 0) {
+    return { ok: false, reason: `git diff --check failed: ${diffCheck.stdout.trim()}` };
+  }
+  const checksResult = await runRequiredChecks(worktreePath, checks, runners);
+  if (!checksResult.ok) return { ok: false, reason: checksResult.reason };
+  return { ok: true };
+}
+
+export async function fixIssue(options = {}) {
+  const {
+    manifest,
+    repoRoot = process.cwd(),
+    runsRoot = "runs",
+    config = loadFixerConfig(),
+    tirionCommand = "tirion",
+    spawnTirion = defaultSpawnTirion,
+    checkRunners = DEFAULT_CHECK_RUNNERS,
+    sleep: sleepFn = sleep,
+  } = options;
+
+  const { runId, issue, baseCommit } = manifest;
+  const issueKey = issue.key;
+  const branch = branchNameForIssueKey(issueKey);
+  const resolvedRunsRoot = resolveRunsRoot(repoRoot, runsRoot);
+  const worktreePath = worktreePathFor(repoRoot, issueKey);
+  const resultFile = path.join(resolvedRunsRoot, runId, "tirion-result.json");
+  mkdirSync(path.join(resolvedRunsRoot, runId), { recursive: true });
+
+  appendEvent({ type: "fix.started", runId, issueKey, branch }, runsRoot);
+
+  const retained = await findRetainedCommit(runId, runsRoot, issueKey, repoRoot);
+  if (retained) {
+    appendEvent(
+      {
+        type: "fix.skipped",
+        runId,
+        issueKey,
+        reason: "already_retained",
+        commit: retained,
+      },
+      runsRoot,
+    );
+    return { success: true, reason: "already retained", commit: retained };
+  }
+
+  const baseCheck = await git([
+    "-C",
+    repoRoot,
+    "rev-parse",
+    "--verify",
+    `${baseCommit}^{commit}`,
+  ]);
+  if (baseCheck.exitCode !== 0) {
+    appendEvent(
+      { type: "fix.failed", runId, issueKey, reason: "base commit not found" },
+      runsRoot,
+    );
+    return { success: false, reason: "base commit not found" };
+  }
+
+  updatePhase(runId, "fixing", runsRoot, { currentIssueKey: issueKey });
+
+  const worktree = await addWorktree(repoRoot, worktreePath, branch, baseCommit, runsRoot);
+  if (!worktree.ok) {
+    appendEvent({ type: "fix.failed", runId, issueKey, reason: worktree.reason }, runsRoot);
+    return { success: false, reason: worktree.reason };
+  }
+  appendEvent(
+    { type: "fix.worktree_created", runId, issueKey, branch, path: worktreePath },
+    runsRoot,
+  );
+
+  const prompt = buildPromptText(issue);
+  const sessionId = manifest.sessionId ?? `sess_${runId}`;
+  const models = [config.model, ...config.fallbackModels];
+  let modelIndex = 0;
+  let attemptsOnModel = 0;
+  let consecutiveTransient = 0;
+
+  while (modelIndex < models.length) {
+    const model = models[modelIndex];
+    const args = buildTirionArgs({
+      worktreeDir: worktreePath,
+      sessionId,
+      prompt,
+      config: { ...config, model },
+      resultFile,
+      resumeExisting: !worktree.createdBranch,
+    });
+    appendEvent(
+      { type: "fix.model_tried", runId, issueKey, model },
+      runsRoot,
+    );
+    const tirionResult = await spawnTirion(tirionCommand, args, { cwd: worktreePath });
+    const classification = classifyTirionResult(tirionResult);
+
+    if (classification.kind === "transient") {
+      consecutiveTransient += 1;
+      appendEvent(
+        {
+          type: "fix.provider_error",
+          runId,
+          issueKey,
+          model,
+          reason: classification.reason,
+          streak: consecutiveTransient,
+        },
+        runsRoot,
+      );
+      if (consecutiveTransient >= MAX_ATTEMPTS_PER_MODEL) {
+        modelIndex += 1;
+        attemptsOnModel = 0;
+        consecutiveTransient = 0;
+        if (modelIndex < models.length) {
+          appendEvent(
+            {
+              type: "fix.model_switch",
+              runId,
+              issueKey,
+              fromModel: model,
+              toModel: models[modelIndex],
+              reason: "provider_errors",
+            },
+            runsRoot,
+          );
+        }
+        continue;
+      }
+      await sleepFn(backoffDelayMs(consecutiveTransient));
+      continue;
+    }
+
+    consecutiveTransient = 0;
+
+    if (classification.kind === "failed_attempt") {
+      // An attempt counts only when Tirion ran and produced a bad result.
+      attemptsOnModel += 1;
+      appendEvent(
+        {
+          type: "fix.attempted",
+          runId,
+          issueKey,
+          attempt: attemptsOnModel,
+          model,
+          rule: issue.rule,
+          filePath: issue.filePath,
+          line: issue.line,
+        },
+        runsRoot,
+      );
+      appendEvent(
+        {
+          type: "fix.failed",
+          runId,
+          issueKey,
+          attempt: attemptsOnModel,
+          model,
+          reason: classification.reason,
+        },
+        runsRoot,
+      );
+      if (attemptsOnModel >= MAX_ATTEMPTS_PER_MODEL) {
+        modelIndex += 1;
+        attemptsOnModel = 0;
+        continue;
+      }
+      await sleepFn(backoffDelayMs(attemptsOnModel));
+      continue;
+    }
+
+    appendEvent({ type: "fix.result_received", runId, issueKey, model }, runsRoot);
+    updatePhase(runId, "checking", runsRoot, { currentIssueKey: issueKey });
+    const verification = await verifyCandidate({
+      worktreePath,
+      issue,
+      checks: manifest.requiredChecks ?? ["npm test"],
+      runners: checkRunners,
+    });
+    if (!verification.ok) {
+      await discardWorktree(repoRoot, worktreePath, branch);
+      appendEvent(
+        {
+          type: "fix.rejected",
+          runId,
+          issueKey,
+          attempt: attemptsOnModel,
+          model,
+          reason: verification.reason,
+        },
+        runsRoot,
+      );
+      appendEvent(
+        {
+          type: "fix.failed",
+          runId,
+          issueKey,
+          attempt: attemptsOnModel,
+          model,
+          reason: verification.reason,
+        },
+        runsRoot,
+      );
+      updatePhase(runId, "rejected", runsRoot, { lastFailureReason: verification.reason });
+      return { success: false, reason: verification.reason };
+    }
+
+    const commitResult = await commitFix(worktreePath, issueKey);
+    if (!commitResult.ok) {
+      await discardWorktree(repoRoot, worktreePath, branch);
+      appendEvent(
+        { type: "fix.rejected", runId, issueKey, model, reason: commitResult.reason },
+        runsRoot,
+      );
+      updatePhase(runId, "rejected", runsRoot, { lastFailureReason: commitResult.reason });
+      return { success: false, reason: commitResult.reason };
+    }
+
+    // The commit lives on the branch; the worktree itself is no longer needed.
+    await git(["-C", repoRoot, "worktree", "remove", worktreePath]);
+    appendEvent(
+      { type: "fix.retained", runId, issueKey, model, commit: commitResult.commit, branch },
+      runsRoot,
+    );
+    updatePhase(runId, "retained", runsRoot, {
+      currentIssueKey: issueKey,
+      commit: commitResult.commit,
+    });
+    return { success: true, reason: "retained", commit: commitResult.commit };
+  }
+
+  const reason = "all models exhausted their attempt budget";
+  appendEvent({ type: "fix.exhausted", runId, issueKey, reason }, runsRoot);
+  updatePhase(runId, "rejected", runsRoot, { lastFailureReason: reason });
+  return { success: false, reason };
+}

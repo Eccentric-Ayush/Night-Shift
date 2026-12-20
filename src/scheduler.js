@@ -7,6 +7,7 @@ import {
   readEvents,
   runDir,
 } from "./ledger.js";
+import { fixIssue, loadFixerConfig } from "./fixer.js";
 import {
   fetchSonarIssues,
   isEligibleIssue,
@@ -33,14 +34,16 @@ export async function runScheduler(options = {}) {
     token,
     pollIntervalMs = getPollIntervalMs(),
     maxCycles = 1,
+    fix = defaultFixRunner,
   } = options;
 
   const runId = `run-${Date.now()}-${randomInt(0, 36 ** 6).toString(36).padStart(6, "0")}`;
   createRun(runId, runsRoot);
+  if (typeof options.onRunCreated === "function") options.onRunCreated(runId);
 
   let cycles = 0;
   while (cycles < maxCycles) {
-    await processCycle(runId, runsRoot, sonarClient, projectKey, branch, token);
+    await processCycle(runId, runsRoot, sonarClient, projectKey, branch, token, { ...options, fix });
     cycles++;
     if (cycles >= maxCycles) break;
     await sleep(pollIntervalMs);
@@ -49,7 +52,16 @@ export async function runScheduler(options = {}) {
   return runId;
 }
 
-export async function processCycle(runId, runsRoot, sonarClient, projectKey, branch, token) {
+export async function processCycle(
+  runId,
+  runsRoot,
+  sonarClient,
+  projectKey,
+  branch,
+  token,
+  options = {},
+) {
+  const runFix = options.fix ?? defaultFixRunner;
   updatePhase(runId, "selected", runsRoot);
 
   const issues = await sonarClient(projectKey, branch, token);
@@ -70,7 +82,7 @@ export async function processCycle(runId, runsRoot, sonarClient, projectKey, bra
 
     const attemptNumber = attemptCount + 1;
     updatePhase(runId, "fixing", runsRoot, { currentIssueKey: issueKey });
-    const result = await attemptFix(runId, runsRoot, issue, attemptNumber);
+    const result = await runFix(runId, runsRoot, issue, attemptNumber, options);
 
     if (result.success) {
       updatePhase(runId, "retained", runsRoot);
@@ -101,27 +113,53 @@ export function countAttemptsForIssue(runId, runsRoot, issueKey) {
   return count;
 }
 
-export async function attemptFix(runId, runsRoot, issue, attemptNumber) {
-  appendEvent(
-    {
-      type: "fix.attempted",
-      runId,
-      issueKey: issue.key,
-      attempt: attemptNumber,
+export function buildManifest(runId, issue, attemptNumber, baseCommit) {
+  return {
+    schemaVersion: 1,
+    runId,
+    phase: "selected",
+    issue: {
+      key: issue.key,
       rule: issue.rule,
+      severity: issue.severity ?? null,
+      type: issue.type ?? null,
       filePath: issue.component?.replace(/^[^:]+:/, ""),
-      line: issue.line,
+      line: issue.line ?? null,
+      message: issue.message ?? "",
     },
-    runsRoot
-  );
+    baseCommit: baseCommit ?? null,
+    sessionId: `sess_${runId}`,
+    attempts: attemptNumber,
+    requiredChecks: ["npm test"],
+    createdAt: new Date().toISOString(),
+  };
+}
 
-  const reason = "not implemented";
-  appendEvent(
-    { type: "fix.failed", runId, issueKey: issue.key, attempt: attemptNumber, reason },
-    runsRoot
-  );
+async function defaultFixRunner(runId, runsRoot, issue, attemptNumber, options) {
+  return attemptFix(runId, runsRoot, issue, attemptNumber, options);
+}
 
-  return { success: false, reason };
+export async function attemptFix(runId, runsRoot, issue, attemptNumber, options = {}) {
+  const {
+    repoRoot = process.cwd(),
+    baseCommit = null,
+    config = loadFixerConfig(),
+    tirionCommand = "tirion",
+    spawnTirion,
+    checkRunners,
+    sleep,
+  } = options;
+  const manifest = buildManifest(runId, issue, attemptNumber, baseCommit);
+  return fixIssue({
+    manifest,
+    repoRoot,
+    runsRoot,
+    config,
+    tirionCommand,
+    ...(spawnTirion ? { spawnTirion } : {}),
+    ...(checkRunners ? { checkRunners } : {}),
+    ...(sleep ? { sleep } : {}),
+  });
 }
 
 function sleep(ms) {
