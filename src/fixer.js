@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { appendEvent, readEvents, sessionIdForRun, updatePhase } from "./ledger.js";
+import { resolveBinOnce } from "./bins.js";
 
 export const DEFAULT_TIRION_PROFILE = "openai_compatible";
 export const DEFAULT_TIRION_MODEL = "qwen/qwen4-35b-a3b";
@@ -199,7 +200,10 @@ export function branchNameForIssueKey(issueKey) {
   return `fix/${slug}`;
 }
 
-function runCapture(command, args, options = {}) {
+// Shared process launcher: every program this app starts goes through here so
+// callers always pass an absolute path (see src/bins.js). Exported so the
+// run-one script reuses the same launch path instead of duplicating it.
+export function runCapture(command, args, options = {}) {
   const { timeoutMs = GIT_TIMEOUT_MS, cwd } = options;
   return new Promise((resolve, reject) => {
     let child;
@@ -233,8 +237,10 @@ function runCapture(command, args, options = {}) {
   });
 }
 
+// Launches git through its absolute path: bare names resolved through PATH
+// are rejected by static analysis (see src/bins.js). Resolved once and reused.
 async function git(args, options = {}) {
-  return runCapture("git", args, options);
+  return runCapture(resolveBinOnce("git"), args, options);
 }
 
 async function defaultSpawnTirion(command, args, options = {}) {
@@ -366,7 +372,7 @@ async function listChangedFiles(worktreePath) {
 }
 
 function checkRunner(command, args) {
-  return () => runCapture(command, args, { timeoutMs: CHECK_TIMEOUT_MS });
+  return () => runCapture(resolveBinOnce(command), args, { timeoutMs: CHECK_TIMEOUT_MS });
 }
 
 const DEFAULT_CHECK_RUNNERS = Object.freeze({
@@ -458,11 +464,15 @@ export async function fixIssue(options = {}) {
     repoRoot = process.cwd(),
     runsRoot = "runs",
     config = loadFixerConfig(),
-    tirionCommand = "tirion",
+    // Left undefined so tirion is only resolved (from NS_TIRION_BIN or the
+    // fixed directories) when the default spawner actually runs: injected
+    // test spawners must not need a real tirion on disk.
+    tirionCommand,
     spawnTirion = defaultSpawnTirion,
     checkRunners = DEFAULT_CHECK_RUNNERS,
     sleep: sleepFn = sleep,
   } = options;
+  const usesDefaultSpawner = spawnTirion === defaultSpawnTirion;
 
   const { runId, issue, baseCommit } = manifest;
   const issueKey = issue.key;
@@ -537,7 +547,12 @@ export async function fixIssue(options = {}) {
       { type: "fix.model_tried", runId, issueKey, model },
       runsRoot,
     );
-    const tirionResult = await spawnTirion(tirionCommand, args, { cwd: worktreePath });
+    // Launch tirion through its absolute path; bare names resolved through
+    // PATH are rejected by static analysis (see src/bins.js). The command is
+    // only resolved when the default spawner is used: injected test spawners
+    // supply their own command and must not require a real tirion on disk.
+    const command = tirionCommand ?? (usesDefaultSpawner ? resolveBinOnce("tirion") : "tirion");
+    const tirionResult = await spawnTirion(command, args, { cwd: worktreePath });
     const classification = classifyTirionResult(tirionResult);
 
     if (classification.kind === "transient") {

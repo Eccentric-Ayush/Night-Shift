@@ -4,23 +4,32 @@
 // Fixer (src/fixer.js) once, and print the outcome. Read-only against
 // SonarQube: it never pushes, opens pull requests, or writes back to the
 // SonarQube API.
-import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+import { resolveBinOnce } from "../src/bins.js";
 import { createRun, updatePhase, writeHandoff } from "../src/ledger.js";
-import { branchNameForIssueKey, fixIssue, loadFixerConfig } from "../src/fixer.js";
+import { branchNameForIssueKey, fixIssue, loadFixerConfig, runCapture } from "../src/fixer.js";
 import { buildManifest, createRunId } from "../src/scheduler.js";
 import { fetchSonarIssues, isEligibleIssue, loadProjectKey, rankIssues } from "../src/sonar-client.js";
 
 const SONAR_BRANCH = "main";
 const FIX_ATTEMPT_NUMBER = 1;
 
-function getCurrentCommit() {
+// Reads the HEAD commit through the shared launcher. Git is started by
+// absolute path (never a bare name); a missing git fails with a clear message
+// naming NS_GIT_BIN. A repo without any commit still yields null.
+export async function getCurrentCommit() {
+  // Resolved outside the try: a missing git must fail with the clear error
+  // naming NS_GIT_BIN instead of being swallowed into null.
+  const gitBin = resolveBinOnce("git");
+  let result;
   try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    result = await runCapture(gitBin, ["rev-parse", "HEAD"]);
   } catch {
     return null;
   }
+  if (result.exitCode !== 0) return null;
+  return result.stdout.trim();
 }
 
 export async function runOne({
@@ -31,11 +40,14 @@ export async function runOne({
   token = process.env.SONAR_TOKEN,
   runId = createRunId(),
   repoRoot = process.cwd(),
-  baseCommit = getCurrentCommit(),
+  // Resolved lazily below: a default parameter would run at call time and is
+  // not a valid async expression.
+  baseCommit = null,
   spawnTirion,
   checkRunners,
   sleep,
 } = {}) {
+  const resolvedBaseCommit = baseCommit ?? (await getCurrentCommit());
   createRun(runId, runsRoot);
   updatePhase(runId, "selected", runsRoot);
 
@@ -49,7 +61,7 @@ export async function runOne({
   }
 
   const branchName = branchNameForIssueKey(issue.key);
-  const manifest = buildManifest(runId, issue, FIX_ATTEMPT_NUMBER, baseCommit);
+  const manifest = buildManifest(runId, issue, FIX_ATTEMPT_NUMBER, resolvedBaseCommit);
   writeHandoff(manifest, runsRoot);
 
   const result = await fixIssue({

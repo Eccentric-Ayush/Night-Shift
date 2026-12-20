@@ -149,7 +149,10 @@ export async function attemptFix(runId, runsRoot, issue, attemptNumber, options 
     repoRoot = process.cwd(),
     baseCommit = null,
     config = loadFixerConfig(),
-    tirionCommand = "tirion",
+    // Undefined unless overridden, so the fixer resolves tirion lazily via
+    // src/bins.js (NS_TIRION_BIN or the fixed directories) only when the
+    // default spawner runs; injected test spawners need no real tirion.
+    tirionCommand,
     spawnTirion,
     checkRunners,
     sleep,
