@@ -160,11 +160,18 @@ export function buildPromptText(issue) {
 }
 
 export function branchNameForIssueKey(issueKey) {
-  const slug = String(issueKey)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+/, "")
-    .replace(/-+$/, "");
+  const lowered = String(issueKey).toLowerCase();
+  let slug = "";
+  let pendingDash = false;
+  for (const char of lowered) {
+    if ((char >= "a" && char <= "z") || (char >= "0" && char <= "9")) {
+      if (pendingDash && slug !== "") slug += "-";
+      pendingDash = false;
+      slug += char;
+    } else {
+      pendingDash = true;
+    }
+  }
   return `fix/${slug}`;
 }
 
