@@ -4,6 +4,10 @@ import path from "node:path";
 export const LEDGER_SCHEMA_VERSION = 1;
 export const RUN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
+export function sessionIdForRun(runId) {
+  return `ns-${runId}`;
+}
+
 export const PHASES = Object.freeze([
   "created",
   "selected",

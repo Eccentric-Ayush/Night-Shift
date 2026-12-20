@@ -7,6 +7,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/cli.js",
+    "run-one": "node scripts/run-one.js",
     "test": "node --test"
   },
   "engines": {

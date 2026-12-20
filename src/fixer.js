@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { appendEvent, readEvents, updatePhase } from "./ledger.js";
+import { appendEvent, readEvents, sessionIdForRun, updatePhase } from "./ledger.js";
 
 export const DEFAULT_TIRION_PROFILE = "openai_compatible";
 export const DEFAULT_TIRION_MODEL = "qwen/qwen4-35b-a3b";
@@ -13,12 +13,19 @@ export const DEFAULT_FALLBACK_MODELS = Object.freeze([
   "moonshotai/kimi-k3.1-pro",
 ]);
 export const MAX_ATTEMPTS_PER_MODEL = 3;
-export const TIMEOUT_EXIT_CODE = 143;
+// Documented Tirion exit codes (tirion --help): 2 usage error, 3 not found,
+// 75 provider failure, 130 interrupted, 143 timeout. Any other non-zero
+// exit is a failed attempt.
+export const USAGE_EXIT_CODE = 2;
+export const NOT_FOUND_EXIT_CODE = 3;
 export const PROVIDER_EXIT_CODE = 75;
+export const INTERRUPTED_EXIT_CODE = 130;
+export const TIMEOUT_EXIT_CODE = 143;
 export const WORKTREES_DIR = "worktrees";
 
 // Exit 75 is Tirion's provider-failure code. Exit 143 is a timeout and is
-// classified separately, as a failed attempt.
+// classified separately, as a failed attempt. Usage errors and not-found
+// failures abort the run outright: they never retry and never switch models.
 const PROVIDER_FAILURE_EXIT_CODES = new Set([75]);
 const TRANSIENT_TEXT_MARKERS = [
   "http 400",
@@ -112,6 +119,14 @@ export function buildTirionArgs({
   return args;
 }
 
+// Keeps the tail of Tirion's stderr so events.jsonl shows the cause without
+// flooding the ledger with full output.
+function stderrTail(stderr, limit = 500) {
+  const text = String(stderr ?? "").trim();
+  if (text.length <= limit) return text;
+  return text.slice(text.length - limit);
+}
+
 function hasTransientMarker(text) {
   const haystack = text.toLowerCase();
   for (const marker of TRANSIENT_TEXT_MARKERS) {
@@ -133,6 +148,15 @@ export function classifyTirionResult({ exitCode, stdout, stderr, timedOut }) {
       kind: "transient",
       reason: `provider error (exit ${exitCode})`,
     };
+  }
+  if (exitCode === USAGE_EXIT_CODE) {
+    return { kind: "usage_error", reason: `tirion usage error (exit ${USAGE_EXIT_CODE})` };
+  }
+  if (exitCode === NOT_FOUND_EXIT_CODE) {
+    return { kind: "not_found", reason: `tirion not found (exit ${NOT_FOUND_EXIT_CODE})` };
+  }
+  if (exitCode === INTERRUPTED_EXIT_CODE) {
+    return { kind: "interrupted", reason: `tirion interrupted (exit ${INTERRUPTED_EXIT_CODE})` };
   }
   const detail = text.trim();
   return {
@@ -493,7 +517,7 @@ export async function fixIssue(options = {}) {
   );
 
   const prompt = buildPromptText(issue);
-  const sessionId = manifest.sessionId ?? `sess_${runId}`;
+  const sessionId = manifest.sessionId ?? sessionIdForRun(runId);
   const models = [config.model, ...config.fallbackModels];
   let modelIndex = 0;
   let attemptsOnModel = 0;
@@ -552,6 +576,29 @@ export async function fixIssue(options = {}) {
       continue;
     }
 
+    // Usage errors, not-found failures and interruptions abort the run:
+    // they never retry, never switch models, and never count as provider
+    // errors or attempts.
+    if (
+      classification.kind === "usage_error" ||
+      classification.kind === "not_found" ||
+      classification.kind === "interrupted"
+    ) {
+      appendEvent(
+        {
+          type: "fix.failed",
+          runId,
+          issueKey,
+          model,
+          reason: classification.reason,
+          stderrTail: stderrTail(tirionResult.stderr),
+        },
+        runsRoot,
+      );
+      updatePhase(runId, "rejected", runsRoot, { lastFailureReason: classification.reason });
+      return { success: false, reason: classification.reason };
+    }
+
     consecutiveTransient = 0;
 
     if (classification.kind === "failed_attempt") {
@@ -578,6 +625,7 @@ export async function fixIssue(options = {}) {
           attempt: attemptsOnModel,
           model,
           reason: classification.reason,
+          stderrTail: stderrTail(tirionResult.stderr),
         },
         runsRoot,
       );
