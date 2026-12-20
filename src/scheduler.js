@@ -6,6 +6,7 @@ import {
   appendEvent,
   readEvents,
   runDir,
+  sessionIdForRun,
 } from "./ledger.js";
 import { fixIssue, loadFixerConfig } from "./fixer.js";
 import {
@@ -18,6 +19,10 @@ import {
 } from "./sonar-client.js";
 
 export const DEFAULT_POLL_INTERVAL_MS = 15 * 60 * 1000;
+
+export function createRunId() {
+  return `run-${Date.now()}-${randomInt(0, 36 ** 6).toString(36).padStart(6, "0")}`;
+}
 
 export function getPollIntervalMs() {
   const env = process.env.POLL_INTERVAL_MS;
@@ -37,7 +42,7 @@ export async function runScheduler(options = {}) {
     fix = defaultFixRunner,
   } = options;
 
-  const runId = `run-${Date.now()}-${randomInt(0, 36 ** 6).toString(36).padStart(6, "0")}`;
+  const runId = createRunId();
   createRun(runId, runsRoot);
   if (typeof options.onRunCreated === "function") options.onRunCreated(runId);
 
@@ -128,7 +133,7 @@ export function buildManifest(runId, issue, attemptNumber, baseCommit) {
       message: issue.message ?? "",
     },
     baseCommit: baseCommit ?? null,
-    sessionId: `sess_${runId}`,
+    sessionId: sessionIdForRun(runId),
     attempts: attemptNumber,
     requiredChecks: ["npm test"],
     createdAt: new Date().toISOString(),
@@ -144,7 +149,10 @@ export async function attemptFix(runId, runsRoot, issue, attemptNumber, options 
     repoRoot = process.cwd(),
     baseCommit = null,
     config = loadFixerConfig(),
-    tirionCommand = "tirion",
+    // Undefined unless overridden, so the fixer resolves tirion lazily via
+    // src/bins.js (NS_TIRION_BIN or the fixed directories) only when the
+    // default spawner runs; injected test spawners need no real tirion.
+    tirionCommand,
     spawnTirion,
     checkRunners,
     sleep,
