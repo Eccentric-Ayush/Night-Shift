@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   DEFAULT_FALLBACK_MODELS,
@@ -25,22 +24,17 @@ import {
 } from "../src/fixer.js";
 
 import { createRun, readEvents, readState, sessionIdForRun } from "../src/ledger.js";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FAKE_TIRION = path.join(HERE, "..", "fixtures", "fake-tirion.mjs");
-
-const NOOP_CHECK = Object.freeze({
-  "npm test": async () => ({ exitCode: 0, stdout: "ok", stderr: "", timedOut: false }),
-});
-const FAILING_CHECK = Object.freeze({
-  "npm test": async () => ({ exitCode: 1, stdout: "failing test", stderr: "", timedOut: false }),
-});
-const FAST_SLEEP = async () => {};
-const FIXED_TARGET = "const value = 1; // fixed\n";
-
-function git(args, cwd) {
-  return execFileSync("git", args, { cwd, encoding: "utf8" });
-}
+import {
+  FAILING_CHECK,
+  FAST_SLEEP,
+  FIXED_TARGET,
+  NOOP_CHECK,
+  assertBranchDeleted,
+  failThenEditSpawner,
+  fakeTirionSpawner,
+  git,
+  providerErrorScript,
+} from "./helpers.js";
 
 // --- Shared setup helpers -------------------------------------------------
 
@@ -101,46 +95,6 @@ function fakeEditScript(file = "target.js", contents = FIXED_TARGET) {
   return [{ kind: "edit", file, contents }];
 }
 
-function providerErrorScript(count, message) {
-  return Array.from({ length: count }, () => ({
-    kind: "provider-error",
-    exitCode: 75,
-    message,
-  }));
-}
-
-function normalizeSpawnResult(result) {
-  return {
-    exitCode: result.status ?? 1,
-    stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
-    timedOut: false,
-  };
-}
-
-function fakeTirionSpawner(scriptActions, options = {}) {
-  const { runsRoot, runId, onSpawn } = options;
-  const scriptFile = path.join(runsRoot, runId, "fake-script.json");
-  const stateFile = path.join(runsRoot, runId, "fake-call-count");
-  writeFileSync(scriptFile, JSON.stringify(scriptActions));
-  const calls = [];
-  const spawn = async (command, args, spawnOptions = {}) => {
-    calls.push({ command, args, spawnOptions });
-    if (onSpawn) onSpawn(args);
-    const result = spawnSync(process.execPath, [FAKE_TIRION, ...args], {
-      cwd: spawnOptions.cwd,
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        FAKE_TIRION_SCRIPT: scriptFile,
-        FAKE_TIRION_STATE: stateFile,
-      },
-    });
-    return normalizeSpawnResult(result);
-  };
-  return { spawn, calls };
-}
-
 // Spawner for the timeout test: first call times out (exit 143), the second
 // applies the edit.
 function timeoutThenEditSpawner() {
@@ -174,11 +128,6 @@ async function runFix({ setup, spawnTirion, checkRunners = NOOP_CHECK }) {
       checkRunners,
     }),
   );
-}
-
-function assertBranchDeleted(repoRoot, branch) {
-  const branches = git(["branch", "--list", "--format=%(refname:short)"], repoRoot);
-  assert.ok(!branches.includes(branch), `the ${branch} branch was deleted after rollback`);
 }
 
 // --- Unit tests ------------------------------------------------------------
@@ -390,20 +339,6 @@ test("exit 143 counts as a timeout: a failed attempt, not a provider error", asy
     "the later successful run is recorded separately",
   );
 });
-
-// Fails once with a specific exit code and stderr, then applies the edit: the
-// first call exercises the classification, the second completes the fix.
-function failThenEditSpawner(exitCode, stderrMessage) {
-  let callIndex = 0;
-  return async (command, args, spawnOptions = {}) => {
-    callIndex += 1;
-    if (callIndex === 1) {
-      return { exitCode, stdout: "", stderr: stderrMessage, timedOut: false };
-    }
-    writeFileSync(path.join(spawnOptions.cwd, "target.js"), FIXED_TARGET);
-    return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
-  };
-}
 
 test("exit 2 fails immediately without retrying or switching models", async (t) => {
   const setup = setupFixRun(t, "run-usage-error", { key: "ISSUE-USAGE" });

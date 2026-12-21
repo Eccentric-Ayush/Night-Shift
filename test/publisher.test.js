@@ -26,9 +26,14 @@ import {
 } from "../src/dispositions.js";
 import { createRun, readEvents } from "../src/ledger.js";
 import { runScheduler } from "../src/scheduler.js";
+import {
+  FAKE_TOKEN,
+  FAST_SLEEP,
+  createFakeGithub,
+  createFakeSonar,
+  fakeGitOps,
+} from "./helpers.js";
 
-const FAKE_TOKEN = "ghp_test_token_never_leaks_123";
-const FAST_SLEEP = async () => {};
 const COMMIT_SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
 
 const ISSUE = Object.freeze({
@@ -40,84 +45,7 @@ const ISSUE = Object.freeze({
   message: "Add a missing break.",
 });
 
-// --- Fakes -----------------------------------------------------------------
-
-// Records every call so tests can assert the PR was opened exactly once,
-// that comments/close happened on rejection, and that no secret leaked.
-function createFakeGithub(options = {}) {
-  const calls = {
-    findOpenPrByHead: [],
-    openPullRequest: [],
-    commentOnIssue: [],
-    closePullRequest: [],
-  };
-  const state = {
-    openPrs: [...(options.openPrs ?? [])],
-    nextNumber: options.nextNumber ?? 101,
-  };
-  return {
-    calls,
-    state,
-    async findOpenPrByHead(branch) {
-      calls.findOpenPrByHead.push(branch);
-      return state.openPrs.find((pr) => pr.head === branch) ?? null;
-    },
-    async openPullRequest({ title, body, head, base }) {
-      calls.openPullRequest.push({ title, body, head, base });
-      const pr = { number: state.nextNumber++, head, title, body, base };
-      state.openPrs.push(pr);
-      return pr;
-    },
-    async commentOnIssue(prNumber, message) {
-      calls.commentOnIssue.push({ prNumber, message });
-      return { id: 1 };
-    },
-    async closePullRequest(prNumber) {
-      calls.closePullRequest.push(prNumber);
-      const pr = state.openPrs.find((candidate) => candidate.number === prNumber);
-      if (pr) pr.state = "closed";
-      return pr;
-    },
-  };
-}
-
-// A scripted Sonar client: each entry is one polling round. "missing" means
-// the PR analysis does not exist yet (gate status null).
-function createFakeSonar(script) {
-  const calls = { gate: 0, issues: 0 };
-  return {
-    calls,
-    async projectGateStatus(projectKey, prNumber) {
-      calls.gate += 1;
-      const entry = script[Math.min(calls.gate - 1, script.length - 1)];
-      return entry.gate;
-    },
-    async openIssues(projectKey, prNumber) {
-      calls.issues += 1;
-      const entry = script[Math.min(calls.issues - 1, script.length - 1)];
-      return entry.issues ?? [];
-    },
-  };
-}
-
-function fakeGitOps(results = {}) {
-  const calls = { remoteBranchExists: 0, pushFixBranch: 0, deleteRemoteBranch: 0 };
-  return {
-    calls,
-    async remoteBranchExists() {
-      calls.remoteBranchExists += 1;
-      return results.remoteBranchExists ?? false;
-    },
-    async pushFixBranch() {
-      calls.pushFixBranch += 1;
-      return { exitCode: results.pushExitCode ?? 0, stdout: "", stderr: "", timedOut: false };
-    },
-    async deleteRemoteBranch() {
-      calls.deleteRemoteBranch += 1;
-      return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
-    },
-  };
-}
+// --- Setup -----------------------------------------------------------------
 
 // One setup for every publish test: temporary runs root, a ledger run, the
 // fake clients and a fixed fake clock. No network, no real git, no timers.
