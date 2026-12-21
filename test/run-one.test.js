@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,9 +9,12 @@ import { fileURLToPath } from "node:url";
 import { runOne } from "../scripts/run-one.js";
 import { readHandoff, readState } from "../src/ledger.js";
 import { branchNameForIssueKey } from "../src/fixer.js";
+import { getDisposition } from "../src/dispositions.js";
+import { publishFix } from "../src/publisher.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FAKE_TIRION = path.join(HERE, "..", "fixtures", "fake-tirion.mjs");
+const FAKE_TOKEN = "ghp_test_token_never_leaks_123";
 
 const NOOP_CHECK = Object.freeze({
   "npm test": async () => ({ exitCode: 0, stdout: "ok", stderr: "", timedOut: false }),
@@ -40,6 +43,72 @@ const ineligibleIssue = {
   type: "CODE_SMELL",
 };
 
+// --- Fake publisher clients ------------------------------------------------
+
+// Records every call so tests can assert the PR was opened exactly once and
+// that no secret leaked. Mirrors the publisher test fakes.
+function createFakeGithub() {
+  const calls = { findOpenPrByHead: [], openPullRequest: [], closePullRequest: [] };
+  const state = { openPrs: [], nextNumber: 101 };
+  return {
+    calls,
+    async findOpenPrByHead(branch) {
+      calls.findOpenPrByHead.push(branch);
+      return state.openPrs.find((pr) => pr.head === branch) ?? null;
+    },
+    async openPullRequest({ title, body, head, base }) {
+      calls.openPullRequest.push({ title, body, head, base });
+      const pr = { number: state.nextNumber++, head, title, body, base };
+      state.openPrs.push(pr);
+      return pr;
+    },
+    async commentOnIssue() {
+      return { id: 1 };
+    },
+    async closePullRequest(prNumber) {
+      calls.closePullRequest.push(prNumber);
+      return null;
+    },
+  };
+}
+
+// A scripted Sonar client: each entry is one polling round. "missing" means
+// the PR analysis does not exist yet (gate status null).
+function createFakeSonar(script) {
+  const calls = { gate: 0 };
+  return {
+    calls,
+    async projectGateStatus(projectKey, prNumber) {
+      calls.gate += 1;
+      const entry = script[Math.min(calls.gate - 1, script.length - 1)];
+      return entry.gate;
+    },
+    async openIssues(projectKey, prNumber) {
+      const entry = script[Math.min(calls.gate - 1, script.length - 1)];
+      return entry.issues ?? [];
+    },
+  };
+}
+
+// Git operations are faked so the publisher tests never push to a remote.
+function fakeGitOps() {
+  const calls = { pushFixBranch: 0, deleteRemoteBranch: 0 };
+  return {
+    calls,
+    async remoteBranchExists() {
+      return false;
+    },
+    async pushFixBranch() {
+      calls.pushFixBranch += 1;
+      return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
+    },
+    async deleteRemoteBranch() {
+      calls.deleteRemoteBranch += 1;
+      return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
+    },
+  };
+}
+
 function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
 }
@@ -59,8 +128,15 @@ function setupRepo() {
 
 // Runs one fix through runOne inside a throwaway repo; the run directory is
 // created by runOne itself, so the fake script lands under runsRoot before the
-// first Tirion call.
-async function runFix({ sonarClient, spawnTirion, checkRunners = NOOP_CHECK }) {
+// first Tirion call. The default publish stub keeps the existing tests free
+// of any GitHub side effect; tests that exercise the publisher pass their own
+// publish implementation.
+async function runFix({
+  sonarClient,
+  spawnTirion,
+  checkRunners = NOOP_CHECK,
+  publish = async () => ({ success: true, disposition: "verified", reason: "stubbed" }),
+}) {
   const { repoRoot, baseCommit } = setupRepo();
   const runsRoot = path.join(repoRoot, "runs");
   const runId = "run-one-test";
@@ -93,6 +169,7 @@ async function runFix({ sonarClient, spawnTirion, checkRunners = NOOP_CHECK }) {
     },
     checkRunners,
     sleep: FAST_SLEEP,
+    publish,
   });
   return { outcome, repoRoot, runsRoot, runId, baseCommit };
 }
@@ -171,4 +248,114 @@ test("runOne rejects the candidate when required checks fail", async (t) => {
   assert.equal(outcome.result.success, false);
   assert.ok(outcome.result.reason.includes("check npm test failed"));
   assert.equal(readState(runId, runsRoot).phase, "rejected");
+});
+
+test("runOne publishes a retained fix and prints the PR URL and disposition", async (t) => {
+  const github = createFakeGithub();
+  const sonar = createFakeSonar([{ gate: "OK", issues: [] }]);
+  const gitOps = fakeGitOps();
+  // publishFix requires GITHUB_TOKEN; the test sets it explicitly and
+  // restores the previous value afterwards.
+  const savedToken = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = FAKE_TOKEN;
+  const logs = [];
+  const originalLog = console.log;
+  console.log = (line) => logs.push(line);
+  let fix;
+  try {
+    fix = await runFix({
+      sonarClient: async () => [eligibleIssue],
+      publish: (options) =>
+        publishFix({ ...options, github, sonar, gitOps, projectKey: "Test_Project" }),
+    });
+  } finally {
+    console.log = originalLog;
+    if (savedToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = savedToken;
+    t.after(() => rmSync(fix.repoRoot, { recursive: true, force: true }));
+  }
+
+  const publication = fix.outcome.publication;
+  assert.equal(publication.success, true);
+  assert.equal(publication.disposition, "verified");
+  assert.equal(publication.prNumber, 101);
+  assert.equal(github.calls.openPullRequest.length, 1, "the PR is opened exactly once");
+  assert.equal(github.calls.openPullRequest[0].head, "fix/ayz-7");
+  assert.equal(github.calls.openPullRequest[0].base, "main");
+  assert.equal(gitOps.calls.pushFixBranch, 1);
+
+  assert.ok(
+    logs.some((line) =>
+      line.includes("PR URL: https://github.com/Eccentric-Ayush/Night-Shift/pull/101"),
+    ),
+  );
+  assert.ok(logs.some((line) => line.includes("Disposition: verified")));
+  assert.equal(getDisposition("AYZ-7", fix.runsRoot).disposition, "verified");
+});
+
+test("runOne never logs the GITHUB_TOKEN", async (t) => {
+  const github = createFakeGithub();
+  const sonar = createFakeSonar([{ gate: "OK", issues: [] }]);
+  const gitOps = fakeGitOps();
+  const savedToken = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = FAKE_TOKEN;
+  const logs = [];
+  const originalLog = console.log;
+  console.log = (line) => logs.push(line);
+  let fix;
+  try {
+    fix = await runFix({
+      sonarClient: async () => [eligibleIssue],
+      publish: (options) =>
+        publishFix({ ...options, github, sonar, gitOps, projectKey: "Test_Project" }),
+    });
+  } finally {
+    console.log = originalLog;
+    if (savedToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = savedToken;
+    t.after(() => rmSync(fix.repoRoot, { recursive: true, force: true }));
+  }
+
+  for (const line of logs) {
+    assert.ok(!line.includes(FAKE_TOKEN), "console output leaked the token");
+  }
+  const rawEvents = readFileSync(path.join(fix.runsRoot, fix.runId, "events.jsonl"), "utf8");
+  assert.ok(!rawEvents.includes(FAKE_TOKEN), "ledger events leaked the token");
+});
+
+test("runOne restarts cleanly when a stale fix branch and worktree are left behind", async (t) => {
+  const { repoRoot, baseCommit } = setupRepo();
+  const runsRoot = path.join(repoRoot, "runs");
+  const runId = "run-one-restart";
+  const branch = branchNameForIssueKey("AYZ-7");
+  const worktreePath = path.join(repoRoot, "worktrees", branch);
+
+  // Simulate an interrupted run: the fix branch exists at the base commit and
+  // a registered worktree still sits on it, but the ledger holds no retained
+  // commit (a fresh run id). A restart must remove both, never fail.
+  git(["branch", branch, baseCommit], repoRoot);
+  mkdirSync(path.dirname(worktreePath), { recursive: true });
+  git(["worktree", "add", worktreePath, branch], repoRoot);
+
+  const outcome = await runOne({
+    repoRoot,
+    runsRoot,
+    baseCommit,
+    sonarClient: async () => [eligibleIssue],
+    runId,
+    spawnTirion: (command, args, spawnOptions = {}) => {
+      writeFileSync(path.join(spawnOptions.cwd, "target.js"), "const value = 1; // fixed\n");
+      return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
+    },
+    checkRunners: NOOP_CHECK,
+    sleep: FAST_SLEEP,
+    publish: async () => ({ success: true, disposition: "verified", reason: "stubbed" }),
+  });
+  t.after(() => rmSync(repoRoot, { recursive: true, force: true }));
+
+  assert.equal(outcome.result.success, true);
+  assert.equal(outcome.result.reason, "retained");
+  assert.equal(existsSync(worktreePath), false, "the worktree directory is gone");
+  const tipCommit = git(["rev-parse", branch], repoRoot).trim();
+  assert.equal(outcome.result.commit, tipCommit, "the branch was recreated with the fix");
 });
