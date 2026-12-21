@@ -163,9 +163,12 @@ export function createGitOps(gitBin, askpassPathFor) {
   };
 }
 
-// Polls SonarCloud's public API until the PR analysis exists. Resolves with
-// the gate status and open issues, or { timeout: true } when the deadline
-// passes. A target issue that is no longer reported at all counts as fixed.
+// Polls SonarCloud's public API until the PR analysis is ready and decides.
+// Gate status NONE (or a missing/empty status) and a PR whose analysis date is
+// missing in the pull-request list mean "not ready yet": the poll keeps going.
+// Only OK or ERROR decide the outcome; the deadline always ends in
+// "unverified" with the PR left open. A target issue that is no longer
+// reported at all counts as fixed.
 export async function waitForVerification({
   sonar,
   projectKey,
@@ -181,22 +184,29 @@ export async function waitForVerification({
   let last = null;
   for (let round = 0; round < MAX_POLL_ROUNDS; round++) {
     const gateStatus = await sonar.projectGateStatus(projectKey, prNumber);
-    if (gateStatus !== null) {
-      const issues = await sonar.openIssues(projectKey, prNumber);
-      const verdict = evaluateAcceptance({
-        gateStatus,
-        issues,
-        targetIssueKey,
-        baselineIssueKeys,
-      });
-      last = { gateStatus, issues, verdict };
-      if (verdict.accept) return { outcome: "verified", gateStatus, issues, verdict };
-      // A failed gate is final: the fix did not clear it, so stop polling.
-      if (gateStatus !== "OK") {
-        return { outcome: "rejected", gateStatus, issues, verdict };
+    // NONE (or a missing/empty status) means the analysis is not ready: keep
+    // polling. Only OK or ERROR may ever decide the outcome.
+    if (gateStatus === "OK" || gateStatus === "ERROR") {
+      // The pull-request list check: a PR whose analysis date is missing is
+      // still not ready, even when the gate endpoint already answers.
+      const analysisDone = await sonar.analysisCompleted(projectKey, prNumber);
+      if (analysisDone) {
+        const issues = await sonar.openIssues(projectKey, prNumber);
+        const verdict = evaluateAcceptance({
+          gateStatus,
+          issues,
+          targetIssueKey,
+          baselineIssueKeys,
+        });
+        last = { gateStatus, issues, verdict };
+        if (verdict.accept) return { outcome: "verified", gateStatus, issues, verdict };
+        // A failed gate is final: the fix did not clear it, so stop polling.
+        if (gateStatus === "ERROR") {
+          return { outcome: "rejected", gateStatus, issues, verdict };
+        }
+        // Gate OK but the target issue is still open or new issues appeared:
+        // keep polling until the analysis settles or the deadline passes.
       }
-      // Gate OK but the target issue is still open or new issues appeared:
-      // keep polling until the analysis settles or the deadline passes.
     }
     if (round > 0 && now() >= deadline) {
       return { outcome: "unverified", gateStatus: last?.gateStatus ?? null, issues: last?.issues ?? [], verdict: null };

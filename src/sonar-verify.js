@@ -41,6 +41,34 @@ export class SonarVerifyClient {
     const data = await this.getJson(url.toString());
     return data?.issues ?? [];
   }
+
+  // The PR's entry in the project's pull-request list, or null when the PR
+  // is not listed yet. Public endpoint, no token.
+  async prListEntry(projectKey, prNumber) {
+    const url = new URL("/api/project_pull_requests/list", SONAR_ROOT);
+    url.searchParams.set("project", projectKey);
+    const data = await this.getJson(url.toString());
+    const entries = Array.isArray(data?.pullRequests) ? data.pullRequests : [];
+    return entries.find((pr) => Number(pr.pullRequest) === Number(prNumber)) ?? null;
+  }
+
+  // True only when the PR is listed and its analysis date is set. A missing
+  // analysis date means no analysis has completed for the PR, which the
+  // poller treats as "not ready yet". Fetch failures resolve to false for the
+  // same reason: a transient error must never decide the outcome.
+  async analysisCompleted(projectKey, prNumber) {
+    let entry;
+    try {
+      entry = await this.prListEntry(projectKey, prNumber);
+    } catch {
+      return false;
+    }
+    return (
+      entry !== null &&
+      typeof entry.analysisDate === "string" &&
+      entry.analysisDate.trim() !== ""
+    );
+  }
 }
 
 // Decides whether a retained fix may be accepted from one gate/issues

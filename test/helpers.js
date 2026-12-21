@@ -105,21 +105,29 @@ export function createFakeGithub(options = {}) {
   };
 }
 
-// A scripted Sonar client: each entry is one polling round. "missing" means
-// the PR analysis does not exist yet (gate status null).
+// A scripted Sonar client: each entry is one polling round. A gate status of
+// null or "NONE" means the PR analysis is not ready yet. "analysisDate": null
+// forces the pull-request-list readiness check to answer "missing analysis
+// date"; when the field is absent the PR counts as listed with an analysis
+// date, matching the old gate-only behavior.
 export function createFakeSonar(script) {
-  const calls = { gate: 0, issues: 0 };
+  const calls = { gate: 0, issues: 0, analysis: 0 };
+  const entryFor = (count) => script[Math.min(count - 1, script.length - 1)];
   return {
     calls,
     async projectGateStatus(projectKey, prNumber) {
       calls.gate += 1;
-      const entry = script[Math.min(calls.gate - 1, script.length - 1)];
-      return entry.gate;
+      return entryFor(calls.gate).gate;
+    },
+    // Readiness follows the same round as the gate poll that precedes it.
+    async analysisCompleted(projectKey, prNumber) {
+      calls.analysis += 1;
+      const entry = entryFor(calls.gate);
+      return entry.analysisDate === undefined ? true : entry.analysisDate !== null;
     },
     async openIssues(projectKey, prNumber) {
       calls.issues += 1;
-      const entry = script[Math.min(calls.issues - 1, script.length - 1)];
-      return entry.issues ?? [];
+      return entryFor(calls.issues).issues ?? [];
     },
   };
 }
