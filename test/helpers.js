@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveBinOnce } from "../src/bins.js";
 
 // Shared test helpers: fakes and setup helpers reused by run-one, fixer and
 // publisher tests. Keeping them here avoids duplicated copies of the same
@@ -22,7 +23,9 @@ export const FAST_SLEEP = async () => {};
 export const FIXED_TARGET = "const value = 1; // fixed\n";
 
 export function git(args, cwd) {
-  return execFileSync("git", args, { cwd, encoding: "utf8" });
+  // Launch git through the absolute path resolved by src/bins.js so the
+  // program is never started by bare name via PATH.
+  return execFileSync(resolveBinOnce("git"), args, { cwd, encoding: "utf8" });
 }
 
 export function normalizeSpawnResult(result) {
