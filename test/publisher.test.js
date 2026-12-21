@@ -181,13 +181,10 @@ test("dispositions round-trip through the persistent file", (t) => {
   ]);
 });
 
-test("waitForVerification polls until the analysis exists and accepts", async () => {
+// Runs waitForVerification against a scripted fake sonar client with an
+// advancing clock, so every polling-timing test shares one call shape.
+async function pollVerification(sonar, { timeoutMs = 600_000 } = {}) {
   let clock = 0;
-  const sonar = createFakeSonar([
-    { gate: null, issues: [] },
-    { gate: null, issues: [] },
-    { gate: "OK", issues: [] },
-  ]);
   const result = await waitForVerification({
     sonar,
     projectKey: "Test_Project",
@@ -195,30 +192,72 @@ test("waitForVerification polls until the analysis exists and accepts", async ()
     targetIssueKey: "AYZ-7",
     baselineIssueKeys: new Set(),
     pollIntervalMs: 20_000,
-    timeoutMs: 600_000,
-    sleep: async () => {},
-    now: () => clock,
-  });
-  assert.equal(result.outcome, "verified");
-  assert.equal(sonar.calls.gate, 3, "polled until the analysis existed");
-});
-
-test("waitForVerification never accepts on timeout", async () => {
-  let clock = 0;
-  const sonar = createFakeSonar([{ gate: null, issues: [] }]);
-  const result = await waitForVerification({
-    sonar,
-    projectKey: "Test_Project",
-    prNumber: 42,
-    targetIssueKey: "AYZ-7",
-    baselineIssueKeys: new Set(),
-    pollIntervalMs: 20_000,
-    timeoutMs: 60_000,
+    timeoutMs,
     sleep: async (ms) => {
       clock += ms;
     },
     now: () => clock,
   });
+  return result;
+}
+
+test("waitForVerification treats NONE as not ready and accepts when the gate turns OK", async () => {
+  const sonar = createFakeSonar([
+    { gate: "NONE", issues: [] },
+    { gate: "NONE", issues: [] },
+    { gate: "OK", issues: [] },
+  ]);
+  const result = await pollVerification(sonar);
+  assert.equal(result.outcome, "verified");
+  assert.equal(result.gateStatus, "OK");
+  assert.equal(sonar.calls.gate, 3, "NONE rounds did not decide the outcome");
+});
+
+test("waitForVerification rejects when the gate turns ERROR", async () => {
+  const sonar = createFakeSonar([
+    { gate: "NONE", issues: [] },
+    { gate: "ERROR", issues: [] },
+  ]);
+  const result = await pollVerification(sonar);
+  assert.equal(result.outcome, "rejected");
+  assert.equal(result.gateStatus, "ERROR");
+  assert.equal(result.verdict.accept, false);
+  assert.equal(sonar.calls.gate, 2);
+});
+
+test("waitForVerification stays unverified when the gate stays NONE until the deadline", async () => {
+  const sonar = createFakeSonar([{ gate: "NONE", issues: [] }]);
+  const result = await pollVerification(sonar, { timeoutMs: 60_000 });
+  assert.equal(result.outcome, "unverified");
+  assert.equal(result.verdict, null);
+  // NONE never decides: the loop only stops at the deadline (t=60s after
+  // the t=0/20s/40s/60s polls).
+  assert.equal(sonar.calls.gate, 4, "kept polling NONE rounds until the deadline");
+});
+
+test("waitForVerification accepts an empty issues list with gate OK", async () => {
+  const sonar = createFakeSonar([{ gate: "OK", issues: [] }]);
+  const result = await pollVerification(sonar);
+  assert.equal(result.outcome, "verified");
+  assert.deepEqual(result.issues, []);
+});
+
+test("waitForVerification keeps polling while the PR analysis date is missing", async () => {
+  // The gate endpoint says OK, but the PR is not listed with an analysis
+  // date yet: that round is not ready, so the poll continues.
+  const sonar = createFakeSonar([
+    { gate: "OK", analysisDate: null, issues: [] },
+    { gate: "OK", issues: [] },
+  ]);
+  const result = await pollVerification(sonar);
+  assert.equal(result.outcome, "verified");
+  assert.equal(sonar.calls.analysis, 2, "checked readiness on both rounds");
+  assert.equal(sonar.calls.gate, 2);
+});
+
+test("waitForVerification never accepts on timeout", async () => {
+  const sonar = createFakeSonar([{ gate: null, issues: [] }]);
+  const result = await pollVerification(sonar, { timeoutMs: 60_000 });
   assert.equal(result.outcome, "unverified");
   // Polls at t=0, 20s, 40s and 60s; the deadline check runs after each
   // poll, so the fourth poll happens at exactly t=60s before the loop stops.
@@ -341,7 +380,7 @@ test("publishFix stays unverified on timeout and leaves the PR open", async (t) 
   // the 60s deadline is reached after three polls.
   let clock = 0;
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: null, issues: [] }]),
+    sonar: createFakeSonar([{ gate: "NONE", issues: [] }]),
     timeoutMs: 60_000,
     startClock: 0,
   });
@@ -377,7 +416,7 @@ test("publishFix stays unverified on timeout and leaves the PR open", async (t) 
 
 test("a restart does not push or open a second PR", async (t) => {
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: null, issues: [] }]),
+    sonar: createFakeSonar([{ gate: "NONE", issues: [] }]),
     timeoutMs: 20_000,
   });
 
@@ -593,15 +632,15 @@ test("SonarVerifyClient builds the documented public-API URLs", async () => {
   const client = new SonarVerifyClient({
     fetchImpl: async (url) => {
       urls.push(String(url));
-      return {
-        ok: true,
-        status: 200,
-        json: async () =>
-          String(url).includes("qualitygates")
-            ? { projectStatus: { status: "OK" } }
-            : { issues: [] },
-        text: async () => "",
+      const target = String(url);
+      const json = async () => {
+        if (target.includes("qualitygates")) return { projectStatus: { status: "OK" } };
+        if (target.includes("project_pull_requests")) {
+          return { pullRequests: [{ pullRequest: "42", analysisDate: "2024-01-01T00:00:00+0000" }] };
+        }
+        return { issues: [] };
       };
+      return { ok: true, status: 200, json, text: async () => "" };
     },
   });
 
@@ -609,12 +648,51 @@ test("SonarVerifyClient builds the documented public-API URLs", async () => {
   assert.equal(gate, "OK");
   const issues = await client.openIssues("Test_Project", 42);
   assert.deepEqual(issues, []);
+  const ready = await client.analysisCompleted("Test_Project", 42);
+  assert.equal(ready, true, "a listed PR with an analysis date is ready");
 
   assert.match(urls[0], /qualitygates\/project_status\?projectKey=Test_Project&pullRequest=42/);
   assert.match(
     urls[1],
     /issues\/search\?componentKeys=Test_Project&pullRequest=42&issueStatuses=OPEN%2CCONFIRMED/,
   );
+  assert.match(urls[2], /project_pull_requests\/list\?project=Test_Project/);
+});
+
+test("SonarVerifyClient treats a missing PR or analysis date as not ready", async () => {
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target.includes("project_pull_requests")) {
+      // The PR is listed but carries no analysis date: no analysis yet.
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          pullRequests: [{ id: "AYz-1", pullRequest: "42", analysisDate: null }],
+        }),
+        text: async () => "",
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ projectStatus: { status: "OK" } }),
+      text: async () => "",
+    };
+  };
+  const client = new SonarVerifyClient({ fetchImpl });
+  assert.equal(await client.analysisCompleted("Test_Project", 42), false);
+
+  // The PR is not listed at all: still not ready.
+  const missing = new SonarVerifyClient({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ pullRequests: [] }),
+      text: async () => "",
+    }),
+  });
+  assert.equal(await missing.analysisCompleted("Test_Project", 42), false);
 });
 
 // --- Scheduler integration ---------------------------------------------------
