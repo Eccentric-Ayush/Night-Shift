@@ -193,7 +193,7 @@ for (const { name, check } of publisherCases) {
   test(`runOne ${name}`, async (t) => {
     const run = fixRun(t);
     const github = createFakeGithub();
-    const sonar = createFakeSonar([{ gate: "OK", issues: [] }]);
+    const sonar = createFakeSonar([[]]);
     const gitOps = fakeGitOps();
     const publish = (options) =>
       publishFix({ ...options, github, sonar, gitOps, projectKey: "Test_Project" });

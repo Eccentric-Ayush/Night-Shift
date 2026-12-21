@@ -1,5 +1,8 @@
 // SonarCloud PR-verification client for the publisher (Step 4b). These are
-// the public API endpoints, so no token is needed or sent.
+// the public API endpoints, so no token is needed or sent. The gate verdict
+// comes from GitHub check runs (see src/publisher.js): project_status answers
+// NONE for pull requests even after a passing analysis, so this client only
+// reports the open issues of the PR analysis.
 const SONAR_ROOT = "https://sonarcloud.io";
 
 export class SonarVerifyClient {
@@ -16,22 +19,6 @@ export class SonarVerifyClient {
     return response.json();
   }
 
-  // Quality gate status for the PR analysis. null means the analysis does
-  // not exist yet (SonarQube answers 404), which the poller treats as
-  // "keep waiting".
-  async projectGateStatus(projectKey, prNumber) {
-    const url = new URL("/api/qualitygates/project_status", SONAR_ROOT);
-    url.searchParams.set("projectKey", projectKey);
-    url.searchParams.set("pullRequest", String(prNumber));
-    try {
-      const data = await this.getJson(url.toString());
-      return data?.projectStatus?.status ?? null;
-    } catch (error) {
-      if (String(error.message).includes("404")) return null;
-      throw error;
-    }
-  }
-
   // Open/confirmed issues reported for the PR analysis.
   async openIssues(projectKey, prNumber) {
     const url = new URL("/api/issues/search", SONAR_ROOT);
@@ -41,45 +28,45 @@ export class SonarVerifyClient {
     const data = await this.getJson(url.toString());
     return data?.issues ?? [];
   }
-
-  // The PR's entry in the project's pull-request list, or null when the PR
-  // is not listed yet. Public endpoint, no token.
-  async prListEntry(projectKey, prNumber) {
-    const url = new URL("/api/project_pull_requests/list", SONAR_ROOT);
-    url.searchParams.set("project", projectKey);
-    const data = await this.getJson(url.toString());
-    const entries = Array.isArray(data?.pullRequests) ? data.pullRequests : [];
-    return entries.find((pr) => Number(pr.pullRequest) === Number(prNumber)) ?? null;
-  }
-
-  // True only when the PR is listed and its analysis date is set. A missing
-  // analysis date means no analysis has completed for the PR, which the
-  // poller treats as "not ready yet". Fetch failures resolve to false for the
-  // same reason: a transient error must never decide the outcome.
-  async analysisCompleted(projectKey, prNumber) {
-    let entry;
-    try {
-      entry = await this.prListEntry(projectKey, prNumber);
-    } catch {
-      return false;
-    }
-    return (
-      entry !== null &&
-      typeof entry.analysisDate === "string" &&
-      entry.analysisDate.trim() !== ""
-    );
-  }
 }
 
-// Decides whether a retained fix may be accepted from one gate/issues
-// snapshot. Pure so the polling loop stays thin and testable.
-//   gateStatus: "OK" | "ERROR" | "WARN" | null (analysis not seen yet)
+// Finds the check run that reports the SonarCloud gate. The match is a
+// case-insensitive "includes" on the check-run name or its app slug (never a
+// regex): the newest matching run wins. Returns { checkRun, verdict } where
+// verdict is "ok" for status "completed" + conclusion "success", "failed" for
+// "completed" + "failure", and "pending" for anything else (queued, in
+// progress, missing) — a pending verdict keeps the poll going.
+export function findSonarCheckRun(checkRuns) {
+  const runs = Array.isArray(checkRuns) ? checkRuns : [];
+  const matches = runs.filter((run) => {
+    const name = typeof run?.name === "string" ? run.name.toLowerCase() : "";
+    const app =
+      typeof run?.app?.slug === "string" ? run.app.slug.toLowerCase() : "";
+    return name.includes("sonarcloud") || app.includes("sonarcloud");
+  });
+  const checkRun = matches[0] ?? null;
+  return { checkRun, verdict: checkRunVerdict(checkRun) };
+}
+
+// The gate verdict of one check run. Pure: "ok" / "failed" / "pending".
+export function checkRunVerdict(checkRun) {
+  if (!checkRun || checkRun.status !== "completed") return "pending";
+  if (checkRun.conclusion === "success") return "ok";
+  if (checkRun.conclusion === "failure") return "failed";
+  return "pending";
+}
+
+// Decides whether a retained fix may be accepted from one issues snapshot.
+// Pure so the polling loop stays thin and testable. The gate verdict
+// (GitHub check run) is decided separately; acceptance needs the check to
+// have succeeded, the target issue to be gone, and no new open issues.
+//   checkOk: true only when the SonarCloud check run completed successfully
 //   issues: open PR issues, each { key, ... }
 //   targetIssueKey: the issue the fix is supposed to resolve
 //   baselineIssueKeys: open issues seen on main before the PR was opened
-export function evaluateAcceptance({ gateStatus, issues, targetIssueKey, baselineIssueKeys }) {
-  if (gateStatus !== "OK") {
-    return { accept: false, reason: `quality gate status is ${gateStatus ?? "not reported"}` };
+export function evaluateAcceptance({ checkOk, issues, targetIssueKey, baselineIssueKeys }) {
+  if (!checkOk) {
+    return { accept: false, reason: "the SonarCloud check did not complete successfully" };
   }
   const openKeys = new Set(issues.map((issue) => issue.key));
   if (openKeys.has(targetIssueKey)) {
@@ -89,5 +76,5 @@ export function evaluateAcceptance({ gateStatus, issues, targetIssueKey, baselin
   if (newKeys.length > 0) {
     return { accept: false, reason: `new open issues appeared: ${newKeys.join(", ")}` };
   }
-  return { accept: true, reason: "quality gate OK, target issue closed, no new issues" };
+  return { accept: true, reason: "SonarCloud check succeeded, target issue closed, no new issues" };
 }
