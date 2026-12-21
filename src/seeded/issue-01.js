@@ -3,10 +3,8 @@ export function greetingFor(name) {
   switch (name) {
     case "Ada":
       prefix = "Hello";
-      break;
     case "Bob":
       prefix = "Hi";
-      break;
     default:
       prefix = "Hello";
   }
