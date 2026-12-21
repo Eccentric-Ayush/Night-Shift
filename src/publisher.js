@@ -1,8 +1,9 @@
 // Step 4b: the Publisher. After the Fixer retains a commit on a fix
 // branch (fix/<issue-key>), the publisher pushes the branch to origin,
 // opens a pull request into main through the GitHub REST API, waits for the
-// SonarCloud PR analysis, and either records "verified", closes the PR and
-// records "rejected", or leaves the PR open and records "unverified".
+// SonarCloud gate through the commit's GitHub check runs, and either records
+// "verified", closes the PR and records "rejected", or leaves the PR open
+// and records "unverified".
 //
 // Safety rules enforced here:
 // - The token comes from the GITHUB_TOKEN environment variable only; it is
@@ -20,7 +21,7 @@ import path from "node:path";
 import { appendEvent } from "./ledger.js";
 import { resolveBinOnce } from "./bins.js";
 import { GitHubClient } from "./github-client.js";
-import { SonarVerifyClient, evaluateAcceptance } from "./sonar-verify.js";
+import { SonarVerifyClient, evaluateAcceptance, findSonarCheckRun } from "./sonar-verify.js";
 import { getDisposition, setDisposition } from "./dispositions.js";
 
 export const PR_BASE_BRANCH = "main";
@@ -163,14 +164,21 @@ export function createGitOps(gitBin, askpassPathFor) {
   };
 }
 
-// Polls SonarCloud's public API until the PR analysis is ready and decides.
-// Gate status NONE (or a missing/empty status) and a PR whose analysis date is
-// missing in the pull-request list mean "not ready yet": the poll keeps going.
-// Only OK or ERROR decide the outcome; the deadline always ends in
+// Polls the commit's GitHub check runs until the SonarCloud gate is ready and
+// decides. project_status answers NONE for pull requests even after a passing
+// analysis, so the gate verdict comes from the check runs: the check run whose
+// app or name contains "SonarCloud" (case-insensitive). Gate OK means status
+// "completed" with conclusion "success"; gate failed means "completed" with
+// conclusion "failure"; anything else (queued, in progress, missing) is "not
+// ready yet" and the poll keeps going. Every poll result is recorded as a
+// ledger event (status and conclusion, never the token) so a stuck
+// verification is visible in events.jsonl. The deadline always ends in
 // "unverified" with the PR left open. A target issue that is no longer
 // reported at all counts as fixed.
 export async function waitForVerification({
+  github,
   sonar,
+  headSha,
   projectKey,
   prNumber,
   targetIssueKey,
@@ -179,41 +187,42 @@ export async function waitForVerification({
   timeoutMs = PR_POLL_TIMEOUT_MS,
   sleep: sleepFn = sleep,
   now = Date.now,
+  log = null,
 }) {
   const deadline = now() + timeoutMs;
   let last = null;
   for (let round = 0; round < MAX_POLL_ROUNDS; round++) {
-    const gateStatus = await sonar.projectGateStatus(projectKey, prNumber);
-    // NONE (or a missing/empty status) means the analysis is not ready: keep
-    // polling. Only OK or ERROR may ever decide the outcome.
-    if (gateStatus === "OK" || gateStatus === "ERROR") {
-      // The pull-request list check: a PR whose analysis date is missing is
-      // still not ready, even when the gate endpoint already answers.
-      const analysisDone = await sonar.analysisCompleted(projectKey, prNumber);
-      if (analysisDone) {
-        const issues = await sonar.openIssues(projectKey, prNumber);
-        const verdict = evaluateAcceptance({
-          gateStatus,
-          issues,
-          targetIssueKey,
-          baselineIssueKeys,
-        });
-        last = { gateStatus, issues, verdict };
-        if (verdict.accept) return { outcome: "verified", gateStatus, issues, verdict };
-        // A failed gate is final: the fix did not clear it, so stop polling.
-        if (gateStatus === "ERROR") {
-          return { outcome: "rejected", gateStatus, issues, verdict };
-        }
-        // Gate OK but the target issue is still open or new issues appeared:
-        // keep polling until the analysis settles or the deadline passes.
+    const checkRuns = await github.listCheckRuns(headSha);
+    const { checkRun, verdict: gateVerdict } = findSonarCheckRun(checkRuns);
+    const poll = { status: checkRun?.status ?? null, conclusion: checkRun?.conclusion ?? null };
+    if (typeof log === "function") {
+      log("publish.verify_poll", { prNumber, headSha, round, ...poll });
+    }
+    if (gateVerdict === "ok") {
+      // A successful check with a still-open target issue or new open issues
+      // is not ready yet: keep polling until the analysis settles or the
+      // deadline passes.
+      const issues = await sonar.openIssues(projectKey, prNumber);
+      const verdict = evaluateAcceptance({
+        checkOk: true,
+        issues,
+        targetIssueKey,
+        baselineIssueKeys,
+      });
+      last = { gate: gateVerdict, issues, verdict };
+      if (verdict.accept) {
+        return { outcome: "verified", gate: gateVerdict, issues, verdict };
       }
+    } else if (gateVerdict === "failed") {
+      // A failed gate is final: the fix did not clear it, so stop polling.
+      return { outcome: "rejected", gate: gateVerdict, issues: [], verdict: null };
     }
     if (round > 0 && now() >= deadline) {
-      return { outcome: "unverified", gateStatus: last?.gateStatus ?? null, issues: last?.issues ?? [], verdict: null };
+      return { outcome: "unverified", gate: last?.gate ?? null, issues: last?.issues ?? [], verdict: null };
     }
     await sleepFn(pollIntervalMs);
   }
-  return { outcome: "unverified", gateStatus: last?.gateStatus ?? null, issues: last?.issues ?? [], verdict: null };
+  return { outcome: "unverified", gate: last?.gate ?? null, issues: last?.issues ?? [], verdict: null };
 }
 
 // The publisher entry point. Called after the Fixer retains a commit.
@@ -229,6 +238,9 @@ export async function publishFix(options = {}) {
     projectKey,
     passedChecks = ["npm test"],
     github = new GitHubClient(),
+    // The head commit whose check runs report the gate. Defaults to the
+    // retained commit; tests inject it explicitly.
+    headSha = commit,
     sonar = new SonarVerifyClient(),
     baselineIssueKeys = new Set(),
     pollIntervalMs = PR_POLL_INTERVAL_MS,
@@ -321,7 +333,9 @@ export async function publishFix(options = {}) {
   log("publish.disposition", { disposition: "pr_open", prNumber });
 
   const result = await waitForVerification({
+    github,
     sonar,
+    headSha,
     projectKey,
     prNumber,
     targetIssueKey: issueKey,
@@ -330,11 +344,12 @@ export async function publishFix(options = {}) {
     timeoutMs,
     sleep: sleepFn,
     now,
+    log,
   });
 
   if (result.outcome === "verified") {
     setDisposition(issueKey, "verified", { prNumber, branch, commit }, runsRoot);
-    log("publish.verified", { prNumber, gateStatus: result.gateStatus });
+    log("publish.verified", { prNumber, gate: result.gate });
     log("publish.disposition", { disposition: "verified", prNumber });
     return { success: true, disposition: "verified", prNumber, reason: result.verdict.reason };
   }
@@ -355,8 +370,8 @@ export async function publishFix(options = {}) {
   // Rejected: comment on the PR, close it, delete the remote branch.
   const comment = [
     `Night Shift closed this pull request: the retained fix did not verify.`,
-    `Reason: ${result.verdict?.reason ?? "quality gate failed"}`,
-    `Gate status: ${result.gateStatus ?? "not reported"}`,
+    `Reason: ${result.verdict?.reason ?? "the SonarCloud check run did not complete successfully"}`,
+    `Gate: ${result.gate ?? "not reported"}`,
   ].join("\n");
   try {
     await github.commentOnIssue(prNumber, comment);
@@ -369,19 +384,19 @@ export async function publishFix(options = {}) {
   setDisposition(
     issueKey,
     "rejected",
-    { prNumber, branch, commit, reason: result.verdict?.reason ?? "quality gate failed" },
+    { prNumber, branch, commit, reason: result.verdict?.reason ?? "the SonarCloud check run did not complete successfully" },
     runsRoot,
   );
   log("publish.rejected", {
     prNumber,
-    reason: result.verdict?.reason ?? "quality gate failed",
+    reason: result.verdict?.reason ?? "the SonarCloud check run did not complete successfully",
   });
   log("publish.disposition", { disposition: "rejected", prNumber });
   return {
     success: false,
     disposition: "rejected",
     prNumber,
-    reason: result.verdict?.reason ?? "quality gate failed",
+    reason: result.verdict?.reason ?? "the SonarCloud check run did not complete successfully",
   };
 }
 

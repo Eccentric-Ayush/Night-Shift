@@ -17,7 +17,12 @@ import {
   writeAskpassScript,
 } from "../src/publisher.js";
 import { GitHubClient } from "../src/github-client.js";
-import { SonarVerifyClient, evaluateAcceptance } from "../src/sonar-verify.js";
+import {
+  SonarVerifyClient,
+  evaluateAcceptance,
+  findSonarCheckRun,
+  checkRunVerdict,
+} from "../src/sonar-verify.js";
 import {
   DISPOSITIONS,
   getDisposition,
@@ -32,6 +37,7 @@ import {
   createFakeGithub,
   createFakeSonar,
   fakeGitOps,
+  sonarCheckRun,
 } from "./helpers.js";
 
 const COMMIT_SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
@@ -63,7 +69,7 @@ function setupPublishRun(t, overrides = {}) {
   const runId = "run-publisher";
   createRun(runId, runsRoot);
   const github = overrides.github ?? createFakeGithub();
-  const sonar = overrides.sonar ?? createFakeSonar([{ gate: "OK", issues: [] }]);
+  const sonar = overrides.sonar ?? createFakeSonar([[]]);
   const gitOps = overrides.gitOps ?? fakeGitOps();
   let clock = overrides.startClock ?? 1_000_000;
   const base = {
@@ -133,29 +139,60 @@ test("buildPrBody lists issue key, rule, file, line and passed checks", () => {
   assert.ok(body.includes("npm test"));
 });
 
-test("evaluateAcceptance accepts only gate OK, target closed, no new issues", () => {
+test("evaluateAcceptance accepts only a successful check, target closed, no new issues", () => {
   const base = { targetIssueKey: "AYZ-7", baselineIssueKeys: new Set(["OLD-1"]) };
   assert.equal(
-    evaluateAcceptance({ ...base, gateStatus: "OK", issues: [{ key: "OLD-1" }] }).accept,
+    evaluateAcceptance({ ...base, checkOk: true, issues: [{ key: "OLD-1" }] }).accept,
     true,
   );
   assert.equal(
-    evaluateAcceptance({ ...base, gateStatus: "ERROR", issues: [] }).accept,
+    evaluateAcceptance({ ...base, checkOk: false, issues: [] }).accept,
     false,
   );
   assert.equal(
-    evaluateAcceptance({ ...base, gateStatus: "OK", issues: [{ key: "AYZ-7" }] }).accept,
+    evaluateAcceptance({ ...base, checkOk: true, issues: [{ key: "AYZ-7" }] }).accept,
     false,
   );
   assert.equal(
-    evaluateAcceptance({ ...base, gateStatus: "OK", issues: [{ key: "NEW-1" }] }).accept,
+    evaluateAcceptance({ ...base, checkOk: true, issues: [{ key: "NEW-1" }] }).accept,
     false,
   );
   // An issue that no longer exists is simply not in the list: not a failure.
   assert.equal(
-    evaluateAcceptance({ ...base, gateStatus: "OK", issues: [] }).accept,
+    evaluateAcceptance({ ...base, checkOk: true, issues: [] }).accept,
     true,
   );
+});
+
+test("findSonarCheckRun matches the SonarCloud check run by name or app slug", () => {
+  const ok = sonarCheckRun({ status: "completed", conclusion: "success" });
+  const failed = sonarCheckRun({ conclusion: "failure" });
+  const other = { name: "npm test", app: { slug: "github-actions" }, status: "completed", conclusion: "success" };
+
+  const byName = findSonarCheckRun([other, ok]);
+  assert.equal(byName.checkRun, ok, "the SonarCloud run is found by name");
+  assert.equal(byName.verdict, "ok");
+
+  const bySlug = findSonarCheckRun([
+    { name: "Quality Gate", app: { slug: "SonarCloud" }, status: "completed", conclusion: "failure" },
+  ]);
+  assert.equal(bySlug.verdict, "failed");
+  assert.equal(bySlug.checkRun.conclusion, "failure");
+
+  const none = findSonarCheckRun([other]);
+  assert.equal(none.checkRun, null);
+  assert.equal(none.verdict, "pending");
+});
+
+test("checkRunVerdict reads the gate from status and conclusion", () => {
+  assert.equal(checkRunVerdict(sonarCheckRun({ status: "completed", conclusion: "success" })), "ok");
+  assert.equal(checkRunVerdict(sonarCheckRun({ conclusion: "failure" })), "failed");
+  // Queued, in progress or a missing run are "not ready yet".
+  assert.equal(checkRunVerdict(sonarCheckRun({ status: "queued", conclusion: null })), "pending");
+  assert.equal(checkRunVerdict(sonarCheckRun({ status: "in_progress", conclusion: null })), "pending");
+  assert.equal(checkRunVerdict(null), "pending");
+  // A completed run with a neutral conclusion is not a gate verdict.
+  assert.equal(checkRunVerdict(sonarCheckRun({ conclusion: "neutral" })), "pending");
 });
 
 test("dispositions round-trip through the persistent file", (t) => {
@@ -181,12 +218,15 @@ test("dispositions round-trip through the persistent file", (t) => {
   ]);
 });
 
-// Runs waitForVerification against a scripted fake sonar client with an
-// advancing clock, so every polling-timing test shares one call shape.
-async function pollVerification(sonar, { timeoutMs = 600_000 } = {}) {
+// Runs waitForVerification against a scripted fake github (check runs) and
+// sonar (open issues) client with an advancing clock, so every
+// polling-timing test shares one call shape.
+async function pollVerification(github, sonar, { timeoutMs = 600_000 } = {}) {
   let clock = 0;
   const result = await waitForVerification({
+    github,
     sonar,
+    headSha: COMMIT_SHA,
     projectKey: "Test_Project",
     prNumber: 42,
     targetIssueKey: "AYZ-7",
@@ -201,75 +241,92 @@ async function pollVerification(sonar, { timeoutMs = 600_000 } = {}) {
   return result;
 }
 
-test("waitForVerification treats NONE as not ready and accepts when the gate turns OK", async () => {
-  const sonar = createFakeSonar([
-    { gate: "NONE", issues: [] },
-    { gate: "NONE", issues: [] },
-    { gate: "OK", issues: [] },
-  ]);
-  const result = await pollVerification(sonar);
+test("waitForVerification accepts when the SonarCloud check turns successful", async () => {
+  const github = createFakeGithub({
+    checkRounds: [
+      [sonarCheckRun({ status: "queued", conclusion: null })],
+      [sonarCheckRun({ status: "in_progress", conclusion: null })],
+      [sonarCheckRun({ status: "completed", conclusion: "success" })],
+    ],
+  });
+  const sonar = createFakeSonar([[]]);
+  const result = await pollVerification(github, sonar);
   assert.equal(result.outcome, "verified");
-  assert.equal(result.gateStatus, "OK");
-  assert.equal(sonar.calls.gate, 3, "NONE rounds did not decide the outcome");
+  assert.equal(result.gate, "ok");
+  assert.equal(github.calls.listCheckRuns.length, 3, "pending rounds did not decide the outcome");
+  assert.equal(sonar.calls.issues, 1, "issues were read once, on the accepting round");
 });
 
-test("waitForVerification rejects when the gate turns ERROR", async () => {
-  const sonar = createFakeSonar([
-    { gate: "NONE", issues: [] },
-    { gate: "ERROR", issues: [] },
-  ]);
-  const result = await pollVerification(sonar);
+test("waitForVerification rejects when the SonarCloud check run fails", async () => {
+  const github = createFakeGithub({
+    checkRounds: [
+      [sonarCheckRun({ status: "in_progress", conclusion: null })],
+      [sonarCheckRun({ status: "completed", conclusion: "failure" })],
+    ],
+  });
+  const sonar = createFakeSonar([[]]);
+  const result = await pollVerification(github, sonar);
   assert.equal(result.outcome, "rejected");
-  assert.equal(result.gateStatus, "ERROR");
-  assert.equal(result.verdict.accept, false);
-  assert.equal(sonar.calls.gate, 2);
+  assert.equal(result.gate, "failed");
+  assert.equal(github.calls.listCheckRuns.length, 2, "the failed check stopped the poll");
+  assert.equal(sonar.calls.issues, 0, "a failed check never reads issues");
 });
 
-test("waitForVerification stays unverified when the gate stays NONE until the deadline", async () => {
-  const sonar = createFakeSonar([{ gate: "NONE", issues: [] }]);
-  const result = await pollVerification(sonar, { timeoutMs: 60_000 });
+test("waitForVerification stays unverified when no check run appears before the deadline", async () => {
+  const github = createFakeGithub({ checkRounds: [[]] });
+  const sonar = createFakeSonar([[]]);
+  const result = await pollVerification(github, sonar, { timeoutMs: 60_000 });
   assert.equal(result.outcome, "unverified");
   assert.equal(result.verdict, null);
-  // NONE never decides: the loop only stops at the deadline (t=60s after
-  // the t=0/20s/40s/60s polls).
-  assert.equal(sonar.calls.gate, 4, "kept polling NONE rounds until the deadline");
+  // No SonarCloud run ever appears: the loop only stops at the deadline
+  // (t=60s after the t=0/20s/40s/60s polls).
+  assert.equal(
+    github.calls.listCheckRuns.length,
+    4,
+    "kept polling the missing check until the deadline",
+  );
+  assert.equal(sonar.calls.issues, 0, "no successful check means no issues read");
 });
 
-test("waitForVerification accepts an empty issues list with gate OK", async () => {
-  const sonar = createFakeSonar([{ gate: "OK", issues: [] }]);
-  const result = await pollVerification(sonar);
+test("waitForVerification accepts an empty issues list with a successful check", async () => {
+  const github = createFakeGithub();
+  const sonar = createFakeSonar([[]]);
+  const result = await pollVerification(github, sonar);
   assert.equal(result.outcome, "verified");
   assert.deepEqual(result.issues, []);
 });
 
-test("waitForVerification keeps polling while the PR analysis date is missing", async () => {
-  // The gate endpoint says OK, but the PR is not listed with an analysis
-  // date yet: that round is not ready, so the poll continues.
-  const sonar = createFakeSonar([
-    { gate: "OK", analysisDate: null, issues: [] },
-    { gate: "OK", issues: [] },
-  ]);
-  const result = await pollVerification(sonar);
-  assert.equal(result.outcome, "verified");
-  assert.equal(sonar.calls.analysis, 2, "checked readiness on both rounds");
-  assert.equal(sonar.calls.gate, 2);
+test("waitForVerification does not accept while the target issue is still open", async () => {
+  // The check succeeds but the target issue is still open: that round is not
+  // ready, so the poll continues. If the issue never closes, the timeout
+  // path records "unverified" and acceptance is never granted.
+  const github = createFakeGithub();
+  const sonar = createFakeSonar([[{ key: "AYZ-7" }]]);
+  const result = await pollVerification(github, sonar, { timeoutMs: 60_000 });
+  assert.equal(result.outcome, "unverified");
+  assert.equal(github.calls.listCheckRuns.length, 4, "kept polling the successful check");
+  assert.equal(sonar.calls.issues, 4, "the open target issue blocked every acceptance");
 });
 
 test("waitForVerification never accepts on timeout", async () => {
-  const sonar = createFakeSonar([{ gate: null, issues: [] }]);
-  const result = await pollVerification(sonar, { timeoutMs: 60_000 });
+  // No check run at all: the loop only stops at the deadline.
+  const github = createFakeGithub({ checkRounds: [[]] });
+  const sonar = createFakeSonar([[]]);
+  const result = await pollVerification(github, sonar, { timeoutMs: 60_000 });
   assert.equal(result.outcome, "unverified");
   // Polls at t=0, 20s, 40s and 60s; the deadline check runs after each
   // poll, so the fourth poll happens at exactly t=60s before the loop stops.
-  assert.equal(sonar.calls.gate, 4, "polled at t=0,20s,40s,60s then gave up at the deadline");
+  assert.equal(
+    github.calls.listCheckRuns.length,
+    4,
+    "polled at t=0,20s,40s,60s then gave up at the deadline",
+  );
 });
 
 // --- publishFix integration tests -------------------------------------------
 
 test("publishFix opens one PR and records verified", async (t) => {
-  const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "OK", issues: [] }]),
-  });
+  const setup = setupPublishRun(t);
 
   const result = await setup.run();
 
@@ -319,17 +376,19 @@ test("publishFix skips the push when the remote branch already exists", async (t
 
 test("publishFix closes the PR and rejects when the gate fails", async (t) => {
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "ERROR", issues: [] }]),
+    github: createFakeGithub({
+      checkRounds: [[sonarCheckRun({ status: "completed", conclusion: "failure" })]],
+    }),
   });
 
   const result = await setup.run();
 
   assert.equal(result.success, false);
   assert.equal(result.disposition, "rejected");
-  assert.ok(result.reason.includes("quality gate status"), result.reason);
+  assert.ok(result.reason.includes("did not complete successfully"), result.reason);
   assert.equal(setup.github.calls.closePullRequest.length, 1, "the PR was closed");
   assert.equal(setup.github.calls.commentOnIssue.length, 1, "the PR carries a comment");
-  assert.ok(setup.github.calls.commentOnIssue[0].message.includes("quality gate"));
+  assert.ok(setup.github.calls.commentOnIssue[0].message.includes("did not complete successfully"));
   assert.equal(setup.gitOps.calls.deleteRemoteBranch, 1, "the remote branch was deleted");
   assert.equal(getDisposition("AYZ-7", setup.runsRoot).disposition, "rejected");
 
@@ -348,7 +407,10 @@ test("publishFix never accepts while new open issues persist", async (t) => {
   // "unverified" and leaves the PR open. Acceptance is never granted.
   let clock = 0;
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "OK", issues: [{ key: "NEW-1" }] }]),
+    github: createFakeGithub({
+      checkRounds: [[sonarCheckRun({ status: "completed", conclusion: "success" })]],
+    }),
+    sonar: createFakeSonar([[{ key: "NEW-1" }]]),
     startClock: 0,
   });
   const result = await publishFix({
@@ -372,7 +434,7 @@ test("publishFix never accepts while new open issues persist", async (t) => {
   assert.equal(result.disposition, "unverified");
   assert.equal(setup.github.calls.closePullRequest.length, 0, "the PR stays open");
   assert.equal(setup.gitOps.calls.deleteRemoteBranch, 0, "the branch stays");
-  assert.equal(setup.sonar.calls.gate, 4, "polled until the deadline without accepting");
+  assert.equal(setup.sonar.calls.issues, 4, "polled until the deadline without accepting");
 });
 
 test("publishFix stays unverified on timeout and leaves the PR open", async (t) => {
@@ -380,7 +442,7 @@ test("publishFix stays unverified on timeout and leaves the PR open", async (t) 
   // the 60s deadline is reached after three polls.
   let clock = 0;
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "NONE", issues: [] }]),
+    github: createFakeGithub({ checkRounds: [[]] }),
     timeoutMs: 60_000,
     startClock: 0,
   });
@@ -416,7 +478,7 @@ test("publishFix stays unverified on timeout and leaves the PR open", async (t) 
 
 test("a restart does not push or open a second PR", async (t) => {
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "NONE", issues: [] }]),
+    github: createFakeGithub({ checkRounds: [[]] }),
     timeoutMs: 20_000,
   });
 
@@ -451,7 +513,7 @@ test("a restart does not push or open a second PR", async (t) => {
   const restartGithub = createFakeGithub({
     openPrs: [{ number: firstPrNumber, head: "fix/ayz-7" }],
   });
-  const restartSonar = createFakeSonar([{ gate: "OK", issues: [] }]);
+  const restartSonar = createFakeSonar([[]]);
   const restartGitOps = fakeGitOps({ remoteBranchExists: true });
   // Share the same runs root so the dispositions file persists.
   const result = await publishFix({
@@ -514,7 +576,9 @@ test("the token never appears in logs, events, dispositions or askpass output", 
   // Fake gitOps keeps the test from spawning real git; the askpass script
   // content is asserted separately below.
   const setup = setupPublishRun(t, {
-    sonar: createFakeSonar([{ gate: "ERROR", issues: [] }]),
+    github: createFakeGithub({
+      checkRounds: [[sonarCheckRun({ status: "completed", conclusion: "failure" })]],
+    }),
     gitOps: fakeGitOps(),
   });
   const saved = process.env.GITHUB_TOKEN;
@@ -627,72 +691,28 @@ test("GitHubClient errors never include the token", async () => {
   }
 });
 
-test("SonarVerifyClient builds the documented public-API URLs", async () => {
+test("SonarVerifyClient builds the documented public-API URL for open issues", async () => {
   const urls = [];
   const client = new SonarVerifyClient({
     fetchImpl: async (url) => {
       urls.push(String(url));
-      const target = String(url);
-      const json = async () => {
-        if (target.includes("qualitygates")) return { projectStatus: { status: "OK" } };
-        if (target.includes("project_pull_requests")) {
-          return { pullRequests: [{ pullRequest: "42", analysisDate: "2024-01-01T00:00:00+0000" }] };
-        }
-        return { issues: [] };
-      };
-      return { ok: true, status: 200, json, text: async () => "" };
-    },
-  });
-
-  const gate = await client.projectGateStatus("Test_Project", 42);
-  assert.equal(gate, "OK");
-  const issues = await client.openIssues("Test_Project", 42);
-  assert.deepEqual(issues, []);
-  const ready = await client.analysisCompleted("Test_Project", 42);
-  assert.equal(ready, true, "a listed PR with an analysis date is ready");
-
-  assert.match(urls[0], /qualitygates\/project_status\?projectKey=Test_Project&pullRequest=42/);
-  assert.match(
-    urls[1],
-    /issues\/search\?componentKeys=Test_Project&pullRequest=42&issueStatuses=OPEN%2CCONFIRMED/,
-  );
-  assert.match(urls[2], /project_pull_requests\/list\?project=Test_Project/);
-});
-
-test("SonarVerifyClient treats a missing PR or analysis date as not ready", async () => {
-  const fetchImpl = async (url) => {
-    const target = String(url);
-    if (target.includes("project_pull_requests")) {
-      // The PR is listed but carries no analysis date: no analysis yet.
       return {
         ok: true,
         status: 200,
-        json: async () => ({
-          pullRequests: [{ id: "AYz-1", pullRequest: "42", analysisDate: null }],
-        }),
+        json: async () => ({ issues: [{ key: "AYZ-7" }] }),
         text: async () => "",
       };
-    }
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ projectStatus: { status: "OK" } }),
-      text: async () => "",
-    };
-  };
-  const client = new SonarVerifyClient({ fetchImpl });
-  assert.equal(await client.analysisCompleted("Test_Project", 42), false);
-
-  // The PR is not listed at all: still not ready.
-  const missing = new SonarVerifyClient({
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ pullRequests: [] }),
-      text: async () => "",
-    }),
+    },
   });
-  assert.equal(await missing.analysisCompleted("Test_Project", 42), false);
+
+  const issues = await client.openIssues("Test_Project", 42);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].key, "AYZ-7");
+
+  assert.match(
+    urls[0],
+    /issues\/search\?componentKeys=Test_Project&pullRequest=42&issueStatuses=OPEN%2CCONFIRMED/,
+  );
 });
 
 // --- Scheduler integration ---------------------------------------------------

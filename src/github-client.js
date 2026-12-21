@@ -62,6 +62,14 @@ export class GitHubClient {
   async closePullRequest(prNumber) {
     return this.request("PATCH", `/repos/${this.repo}/pulls/${prNumber}`, { state: "closed" });
   }
+
+  // The check runs for one commit, newest first as the API returns them. The
+  // token rides in the request headers only, never in the URL.
+  async listCheckRuns(sha) {
+    const path = `/repos/${this.repo}/commits/${sha}/check-runs`;
+    const data = await this.request("GET", path);
+    return Array.isArray(data?.check_runs) ? data.check_runs : [];
+  }
 }
 
 function defaultRepoSlug() {

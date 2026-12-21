@@ -66,19 +66,36 @@ export function fakeTirionSpawner(scriptActions, options = {}) {
   return { spawn, calls };
 }
 
+// One SonarCloud check run as the GitHub checks API reports it: the name or
+// the app slug contains "SonarCloud", status/conclusion carry the gate.
+export function sonarCheckRun({
+  status = "completed",
+  conclusion = "success",
+  name = "SonarCloud Quality Gate",
+  slug = "sonarcloud",
+} = {}) {
+  return { name, app: { slug }, status, conclusion };
+}
+
 // Records every call so tests can assert the PR was opened exactly once,
 // that comments/close happened on rejection, and that no secret leaked.
+// options.checkRounds scripts the commit's check runs: one entry per
+// listCheckRuns polling round, the last entry repeating. The default is a
+// successful SonarCloud check run, so the default verification path
+// accepts on the first round.
 export function createFakeGithub(options = {}) {
   const calls = {
     findOpenPrByHead: [],
     openPullRequest: [],
     commentOnIssue: [],
     closePullRequest: [],
+    listCheckRuns: [],
   };
   const state = {
     openPrs: [...(options.openPrs ?? [])],
     nextNumber: options.nextNumber ?? 101,
   };
+  const checkRounds = options.checkRounds ?? [[sonarCheckRun()]];
   return {
     calls,
     state,
@@ -102,32 +119,26 @@ export function createFakeGithub(options = {}) {
       if (pr) pr.state = "closed";
       return pr;
     },
+    async listCheckRuns(sha) {
+      calls.listCheckRuns.push(sha);
+      const round = checkRounds[Math.min(calls.listCheckRuns.length - 1, checkRounds.length - 1)];
+      return round;
+    },
   };
 }
 
-// A scripted Sonar client: each entry is one polling round. A gate status of
-// null or "NONE" means the PR analysis is not ready yet. "analysisDate": null
-// forces the pull-request-list readiness check to answer "missing analysis
-// date"; when the field is absent the PR counts as listed with an analysis
-// date, matching the old gate-only behavior.
-export function createFakeSonar(script) {
-  const calls = { gate: 0, issues: 0, analysis: 0 };
-  const entryFor = (count) => script[Math.min(count - 1, script.length - 1)];
+// A scripted Sonar client: each entry is one polling round of the PR's open
+// issues (an array of { key, ... }). The last entry repeats. openIssues is
+// the only Sonar endpoint the publisher still uses; the gate verdict comes
+// from GitHub check runs (see createFakeGithub).
+export function createFakeSonar(rounds) {
+  const calls = { issues: 0 };
+  const entryFor = (count) => rounds[Math.min(count - 1, rounds.length - 1)] ?? [];
   return {
     calls,
-    async projectGateStatus(projectKey, prNumber) {
-      calls.gate += 1;
-      return entryFor(calls.gate).gate;
-    },
-    // Readiness follows the same round as the gate poll that precedes it.
-    async analysisCompleted(projectKey, prNumber) {
-      calls.analysis += 1;
-      const entry = entryFor(calls.gate);
-      return entry.analysisDate === undefined ? true : entry.analysisDate !== null;
-    },
     async openIssues(projectKey, prNumber) {
       calls.issues += 1;
-      return entryFor(calls.issues).issues ?? [];
+      return entryFor(calls.issues);
     },
   };
 }
