@@ -278,12 +278,6 @@ function findRetainedEvent(runId, runsRoot, issueKey) {
   return null;
 }
 
-async function branchPointsAt(repoRoot, branch, commit) {
-  const result = await git(["-C", repoRoot, "rev-list", "--max-count=1", branch]);
-  if (result.exitCode !== 0) return false;
-  return result.stdout.trim() === commit;
-}
-
 // A retained fix must not be repeated: the ledger event alone is not enough,
 // the commit has to still exist and hold the issue key after a restart.
 async function findRetainedCommit(runId, runsRoot, issueKey, repoRoot) {
@@ -303,33 +297,38 @@ async function findRetainedCommit(runId, runsRoot, issueKey, repoRoot) {
   return sha;
 }
 
+// Restart safety: a stale worktree left behind by an interrupted run must
+// never make the next worktree creation fail. Pruning first drops worktree
+// records whose directories are gone; a registered worktree that still
+// exists is removed the same way the rollback path removes it.
+async function pruneWorktrees(repoRoot) {
+  await git(["-C", repoRoot, "worktree", "prune"]);
+}
+
+async function removeWorktree(repoRoot, worktreePath) {
+  await git(["-C", repoRoot, "worktree", "remove", "--force", worktreePath]);
+}
+
+// The ledger is the source of truth for a retained fix: fixIssue returns
+// before this point whenever a retained commit exists. When the target fix
+// branch nevertheless exists here, it is leftover from an earlier failed or
+// interrupted run: the stale worktree and the branch are removed first, so a
+// restart never fails because of leftover state. Branch deletion uses
+// --force, which never touches the checked-out branch, main or any remote.
+async function removeStaleBranch(repoRoot, worktreePath, branch) {
+  const show = await git(["-C", repoRoot, "rev-parse", "--verify", "--quiet", branch]);
+  if (show.exitCode !== 0) return;
+  if (existsSync(worktreePath)) {
+    await removeWorktree(repoRoot, worktreePath);
+  }
+  await git(["-C", repoRoot, "branch", "-D", "--force", branch]);
+}
+
 async function addWorktree(repoRoot, worktreePath, branch, baseCommit, runsRoot) {
   const worktreesRoot = path.join(repoRoot, runsRoot, WORKTREES_DIR);
   mkdirSync(worktreesRoot, { recursive: true });
-  const show = await git(["-C", repoRoot, "rev-parse", "--verify", "--quiet", branch]);
-  if (show.exitCode === 0) {
-    if (!(await branchPointsAt(repoRoot, branch, baseCommit))) {
-      return {
-        ok: false,
-        reason: `branch ${branch} exists but does not start at ${baseCommit}`,
-      };
-    }
-    if (existsSync(worktreePath)) {
-      rmSync(worktreePath, { recursive: true, force: true });
-    }
-    const attach = await git([
-      "-C",
-      repoRoot,
-      "worktree",
-      "add",
-      worktreePath,
-      branch,
-    ]);
-    if (attach.exitCode !== 0) {
-      return { ok: false, reason: `git worktree add failed: ${attach.stderr.trim()}` };
-    }
-    return { ok: true, createdBranch: false };
-  }
+  await pruneWorktrees(repoRoot);
+  await removeStaleBranch(repoRoot, worktreePath, branch);
   if (existsSync(worktreePath)) {
     rmSync(worktreePath, { recursive: true, force: true });
   }
@@ -516,6 +515,9 @@ export async function fixIssue(options = {}) {
 
   updatePhase(runId, "fixing", runsRoot, { currentIssueKey: issueKey });
 
+  // Restart safety: the worktree add prunes stale records first and removes a
+  // leftover worktree and branch whenever the branch exists without a
+  // retained commit in the ledger (a retained commit returned above).
   const worktree = await addWorktree(repoRoot, worktreePath, branch, baseCommit, runsRoot);
   if (!worktree.ok) {
     appendEvent({ type: "fix.failed", runId, issueKey, reason: worktree.reason }, runsRoot);
