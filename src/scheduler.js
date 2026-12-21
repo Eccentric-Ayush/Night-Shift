@@ -9,6 +9,9 @@ import {
   sessionIdForRun,
 } from "./ledger.js";
 import { fixIssue, loadFixerConfig } from "./fixer.js";
+import { publishFix, branchNameForIssueKey } from "./publisher.js";
+import { GitHubClient } from "./github-client.js";
+import { getDisposition } from "./dispositions.js";
 import {
   fetchSonarIssues,
   isEligibleIssue,
@@ -75,6 +78,30 @@ export async function processCycle(
 
   for (const issue of ranked) {
     const issueKey = issue.key;
+
+    // Step 4b: a persisted disposition (pr_open, verified, rejected or
+    // unverified) ends the issue's lifecycle; the scheduler never revisits
+    // it. Issues no longer present in SonarQube simply never appear here;
+    // their absence is treated as already fixed, not as a failure.
+    const disposition = getDisposition(issueKey, runsRoot);
+    if (disposition) {
+      appendEvent(
+        { type: "issue.skipped", runId, issueKey, reason: `disposition_${disposition.disposition}` },
+        runsRoot
+      );
+      continue;
+    }
+
+    // Also skip issues whose file already has an open fix PR elsewhere, so
+    // two fixes never conflict on the same file.
+    if (await hasOpenFixPrForFile(issue, ranked, options)) {
+      appendEvent(
+        { type: "issue.skipped", runId, issueKey, reason: "open_fix_pr_on_file" },
+        runsRoot
+      );
+      continue;
+    }
+
     const attemptCount = countAttemptsForIssue(runId, runsRoot, issueKey);
 
     if (attemptCount >= 2) {
@@ -91,6 +118,14 @@ export async function processCycle(
 
     if (result.success) {
       updatePhase(runId, "retained", runsRoot);
+      // Step 4b: the Fixer retained a commit; publish it unless this run
+      // injected a publisher stub (tests do).
+      if (options.publish !== false && result.commit) {
+        const publishResult = await runPublish(runId, runsRoot, issue, result.commit, options);
+        if (publishResult.disposition === "verified") {
+          return;
+        }
+      }
       return;
     } else if (attemptNumber >= 2) {
       // After second failure, skip the issue
@@ -116,6 +151,77 @@ export function countAttemptsForIssue(runId, runsRoot, issueKey) {
     }
   }
   return count;
+}
+
+// Resolves the publisher used after a retained fix. Tests inject their own
+// publish implementation (options.publishFix); the default resolves the real
+// GitHub client lazily so a scheduler run without GITHUB_TOKEN set still
+// fetches issues without touching GitHub at all.
+async function runPublish(runId, runsRoot, issue, commit, options) {
+  const publish = options.publishFix ?? defaultPublishFix;
+  const github =
+    options.github ??
+    new GitHubClient({ repo: options.githubRepo });
+  return publish({
+    runId,
+    runsRoot,
+    issue,
+    commit,
+    repoRoot: options.repoRoot ?? process.cwd(),
+    projectKey: options.projectKey ?? loadProjectKey(),
+    passedChecks: options.passedChecks ?? ["npm test"],
+    github,
+    ...(options.sonar ? { sonar: options.sonar } : {}),
+    ...(options.baselineIssueKeys
+      ? { baselineIssueKeys: options.baselineIssueKeys }
+      : {}),
+    ...(options.pollIntervalMs ? { pollIntervalMs: options.pollIntervalMs } : {}),
+    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options.sleep ? { sleep: options.sleep } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  });
+}
+
+async function defaultPublishFix(publishOptions) {
+  return publishFix(publishOptions);
+}
+
+// True when another ranked issue targeting the same file already has an
+// open fix PR. The ranked list covers every candidate this cycle, so the
+// GitHub API is only asked when a same-file sibling exists. Without an
+// injected client a real one is built lazily; a failed lookup (for example
+// a missing GITHUB_TOKEN) is treated as "no open PR" so scheduling never
+// stalls on the check. The token never leaves the client's headers.
+async function hasOpenFixPrForFile(issue, ranked, options) {
+  let github = options.github;
+  if (!github) {
+    try {
+      github = new GitHubClient({ repo: options.githubRepo });
+    } catch {
+      return false;
+    }
+  }
+  if (!github || typeof github.findOpenPrByHead !== "function") return false;
+  for (const sibling of ranked) {
+    if (sibling === issue || sibling.key === issue.key) continue;
+    if (siblingFilePath(sibling) !== issueFilePath(issue)) continue;
+    const branch = branchNameForIssueKey(sibling.key);
+    try {
+      const pr = await github.findOpenPrByHead(branch);
+      if (pr) return true;
+    } catch {
+      // A failed lookup must not block the cycle; treat it as no open PR.
+    }
+  }
+  return false;
+}
+
+function issueFilePath(issue) {
+  return String(issue.component ?? "").replace(/^[^:]+:/, "");
+}
+
+function siblingFilePath(issue) {
+  return issueFilePath(issue);
 }
 
 export function buildManifest(runId, issue, attemptNumber, baseCommit) {
