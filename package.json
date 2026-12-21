@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/cli.js",
     "run-one": "node scripts/run-one.js",
+    "night-run": "node scripts/night-run.js",
     "test": "node --test"
   },
   "engines": {

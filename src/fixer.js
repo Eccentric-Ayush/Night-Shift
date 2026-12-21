@@ -243,6 +243,21 @@ async function git(args, options = {}) {
   return runCapture(resolveBinOnce("git"), args, options);
 }
 
+// Launches git in a specific repository directory through the same shared
+// launcher. Exported so the night-run script reuses the same launch path
+// instead of duplicating it: every git invocation goes through an absolute
+// path resolved by src/bins.js.
+export async function gitAt(repoRoot, args, options = {}) {
+  return runCapture(resolveBinOnce("git"), ["-C", repoRoot, ...args], options);
+}
+
+// Drops stale worktree records whose directories are gone (see
+// pruneWorktrees below for the full cleanup). Exported for the night-run
+// script, which prunes before creating any worktree.
+export function worktreePrune(repoRoot) {
+  return gitAt(repoRoot, ["worktree", "prune"]);
+}
+
 async function defaultSpawnTirion(command, args, options = {}) {
   return runCapture(command, args, { ...options, timeoutMs: CHECK_TIMEOUT_MS });
 }
@@ -300,9 +315,10 @@ async function findRetainedCommit(runId, runsRoot, issueKey, repoRoot) {
 // Restart safety: a stale worktree left behind by an interrupted run must
 // never make the next worktree creation fail. Pruning first drops worktree
 // records whose directories are gone; a registered worktree that still
-// exists is removed the same way the rollback path removes it.
-async function pruneWorktrees(repoRoot) {
-  await git(["-C", repoRoot, "worktree", "prune"]);
+// exists is removed the same way the rollback path removes it. Exported so
+// the night-run script can prune before creating any worktree.
+export async function pruneWorktrees(repoRoot) {
+  await gitAt(repoRoot, ["worktree", "prune"]);
 }
 
 async function removeWorktree(repoRoot, worktreePath) {
