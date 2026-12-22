@@ -5,11 +5,5 @@ export function capitalizeWords(value) {
     .filter(Boolean)
     .map((word) => word.toUpperCase())
     .join(" ");
-  if (value.trim() === "") {
-    return result;
-  }
-  if (value.includes(" ")) {
-    return result;
-  }
   return result;
 }
