@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
@@ -525,7 +525,7 @@ export async function fixIssue(options = {}) {
   );
 
   const prompt = buildPromptText(issue);
-  const sessionId = manifest.sessionId ?? sessionIdForRun(runId);
+  const sessionPrefix = manifest.sessionId ?? sessionIdForRun(runId);
   const models = [config.model, ...config.fallbackModels];
   let modelIndex = 0;
   let attemptsOnModel = 0;
@@ -533,13 +533,14 @@ export async function fixIssue(options = {}) {
 
   while (modelIndex < models.length) {
     const model = models[modelIndex];
+    const sessionId = `${sessionPrefix}-${randomUUID()}`;
     const args = buildTirionArgs({
       worktreeDir: worktreePath,
       sessionId,
       prompt,
       config: { ...config, model },
       resultFile,
-      resumeExisting: !worktree.createdBranch,
+      resumeExisting: false,
     });
     appendEvent(
       { type: "fix.model_tried", runId, issueKey, model },

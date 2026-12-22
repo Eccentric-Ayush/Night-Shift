@@ -9,7 +9,7 @@
     "start": "node src/cli.js",
     "run-one": "node scripts/run-one.js",
     "night-run": "node scripts/night-run.js",
-    "test": "node --test"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=20"
