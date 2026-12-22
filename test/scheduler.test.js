@@ -300,3 +300,37 @@ test("processCycle skips an issue after two failed attempts", async () => {
     assert.equal(skipEvent.reason, "max_attempts_exceeded");
   });
 });
+
+test("scheduler passes normalized file path to publisher", async () => {
+  await withTempRuns(async (runsRoot) => {
+    const runId = "publisher-metadata-test";
+    createRun(runId, runsRoot);
+
+    let publishedIssue;
+
+    await processCycle(
+      runId,
+      runsRoot,
+      async () => [mockIssues[0]],
+      "test",
+      "main",
+      null,
+      {
+        projectKey: "test",
+        github: {},
+        fix: async () => ({
+          success: true,
+          commit: "abc123",
+        }),
+        publishFix: async ({ issue }) => {
+          publishedIssue = issue;
+          return { disposition: "verified" };
+        },
+      }
+    );
+
+    assert.ok(publishedIssue);
+    assert.equal(publishedIssue.filePath, "src/a.js");
+    assert.equal(publishedIssue.rule, "javascript:S128");
+  });
+});

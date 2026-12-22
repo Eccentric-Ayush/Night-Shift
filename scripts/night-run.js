@@ -220,6 +220,7 @@ export async function runNightLoop(options = {}) {
         await processCycle(runId, runsRoot, sonarClient, projectKey, branch, token, {
           ...options,
           baseCommit,
+          signal,
         });
       } catch (error) {
         appendEvent(

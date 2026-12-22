@@ -329,7 +329,8 @@ test("exit 143 counts as a timeout: a failed attempt, not a provider error", asy
   assert.equal(result.success, true);
   const events = readEvents(setup.runId, setup.runsRoot);
   const attempted = events.filter((e) => e.type === "fix.attempted");
-  assert.equal(attempted.length, 1, "the timeout counts as one failed attempt");
+  assert.equal(attempted.length, 2, "one timeout and one successful attempt");
+  assert.equal(attempted[1].attempt, 2);
   assert.equal(attempted[0].attempt, 1);
   const failed = events.filter((e) => e.type === "fix.failed" && e.reason === "timeout");
   assert.equal(failed.length, 1, "the timeout is recorded as a failed attempt");
@@ -457,7 +458,10 @@ test("a provider error retries without counting an attempt", async (t) => {
   const providerErrors = events.filter((e) => e.type === "fix.provider_error");
   assert.equal(providerErrors.length, 1);
   const attempted = events.filter((e) => e.type === "fix.attempted");
-  assert.equal(attempted.length, 0, "the provider error did not consume an attempt");
+
+  assert.equal(attempted.length, 1, "only the successful execution consumes an attempt");
+  assert.equal(attempted[0].attempt, 1);
+
 });
 
 
@@ -536,8 +540,8 @@ test("three provider failures switch to the next fallback model", async (t) => {
 
   assert.equal(
     events.filter((e) => e.type === "fix.attempted").length,
-    0,
-    "provider errors never consume attempts",
+    1,
+    "only the successful fallback execution consumes an attempt",
   );
 });
 
@@ -562,4 +566,47 @@ test("a restart does not repeat a fix that already has a commit", async (t) => {
   assert.equal(skipped.length, 1);
   assert.equal(skipped[0].reason, "already_retained");
   assert.equal(events.filter((e) => e.type === "fix.retained").length, 1);
+});
+
+test("exit 130 takes priority over transient provider messages", () => {
+  const result = classifyTirionResult({
+    exitCode: INTERRUPTED_EXIT_CODE,
+    stderr: "HTTP 429 rate limit; interrupted by signal",
+  });
+
+  assert.equal(result.kind, "interrupted");
+});
+
+test("fixer stops after two failed attempts", async (t) => {
+  const setup = setupFixRun(t, "run-attempt-limit");
+
+  let calls = 0;
+
+  const result = await runFix({
+    setup,
+    spawnTirion: async () => {
+      calls++;
+
+      return {
+        exitCode: TIMEOUT_EXIT_CODE,
+        stdout: "",
+        stderr: "",
+        timedOut: true,
+      };
+    },
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(calls, 2);
+
+  const attempts = readEvents(
+    setup.runId,
+    setup.runsRoot
+  ).filter((e) => e.type === "fix.attempted");
+
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(
+    attempts.map((e) => e.attempt),
+    [1, 2]
+  );
 });

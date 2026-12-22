@@ -100,9 +100,16 @@ export function runCapture(command, args, options = {}) {
       clearTimeout(timer);
       reject(error);
     });
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       clearTimeout(timer);
-      resolve({ exitCode: code ?? 1, stdout, stderr, timedOut });
+
+      const exitCode =
+        code ?? (
+          signal === "SIGINT" ? 130 :
+          signal === "SIGTERM" ? 143 : 1
+        );
+
+      resolve({ exitCode, stdout, stderr, timedOut });
     });
   });
 }
