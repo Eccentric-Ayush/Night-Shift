@@ -460,34 +460,87 @@ test("a provider error retries without counting an attempt", async (t) => {
   assert.equal(attempted.length, 0, "the provider error did not consume an attempt");
 });
 
+
 test("three provider failures switch to the next fallback model", async (t) => {
   const setup = setupFixRun(t, "run-fallback");
+
   const seenModels = [];
+  const seenSessionIds = [];
+  const seenResumeFlags = [];
+
   const fake = fakeTirionSpawner(
-    [...providerErrorScript(3, "HTTP 503 service unavailable"), ...fakeEditScript()],
-    { ...setup, onSpawn: (args) => seenModels.push(args[args.indexOf("--build-base-model") + 1]) },
+    [
+      ...providerErrorScript(3, "HTTP 503 service unavailable"),
+      ...fakeEditScript(),
+    ],
+    {
+      ...setup,
+      onSpawn: (args) => {
+        seenModels.push(
+          args[args.indexOf("--build-base-model") + 1],
+        );
+
+        const sessionIndex = args.indexOf("--session-id");
+        assert.ok(sessionIndex >= 0, "session ID flag exists");
+
+        seenSessionIds.push(args[sessionIndex + 1]);
+        seenResumeFlags.push(args.includes("--resume-existing"));
+      },
+    },
   );
 
-  const result = await runFix({ setup, spawnTirion: fake.spawn });
+  const result = await runFix({
+    setup,
+    spawnTirion: fake.spawn,
+  });
 
   assert.equal(result.success, true);
+
   assert.deepEqual(seenModels, [
     DEFAULT_TIRION_MODEL,
     DEFAULT_TIRION_MODEL,
     DEFAULT_TIRION_MODEL,
     DEFAULT_FALLBACK_MODELS[0],
   ]);
+
+  // Regression: every invocation must use a unique session.
+  assert.equal(seenSessionIds.length, 4);
+
+  assert.equal(
+    new Set(seenSessionIds).size,
+    4,
+    "every Tirion invocation must have a unique session ID",
+  );
+
+  assert.ok(
+    seenSessionIds.every(
+      (id) => id.startsWith("ns-run-fallback-"),
+    ),
+    "session IDs retain the run prefix",
+  );
+
+  assert.ok(
+    seenResumeFlags.every((flag) => flag === false),
+    "fresh sessions must not use --resume-existing",
+  );
+
   const events = readEvents(setup.runId, setup.runsRoot);
-  const switchEvent = events.find((e) => e.type === "fix.model_switch");
+
+  const switchEvent = events.find(
+    (e) => e.type === "fix.model_switch",
+  );
+
   assert.ok(switchEvent);
   assert.equal(switchEvent.fromModel, DEFAULT_TIRION_MODEL);
   assert.equal(switchEvent.toModel, DEFAULT_FALLBACK_MODELS[0]);
+
   assert.equal(
     events.filter((e) => e.type === "fix.attempted").length,
     0,
     "provider errors never consume attempts",
   );
 });
+
 
 test("a restart does not repeat a fix that already has a commit", async (t) => {
   const setup = setupFixRun(t, "run-restart");
