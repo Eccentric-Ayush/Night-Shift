@@ -144,6 +144,52 @@ test("two-attempt skip: issue skipped after second failure", async () => {
   });
 });
 
+// The two-attempt limit counts real attempts only: a config_error (a missing
+// base commit) must never consume one and never skip the issue.
+test("a config_error does not count toward the two-attempt limit", async () => {
+  await withTempRuns(async (runsRoot) => {
+    const runId = "config-error-attempts";
+    createRun(runId, runsRoot);
+    const issue = mockIssues[0];
+
+    // Five cycles, every one of them a configuration error: the issue must
+    // never be skipped, and its attempt count must stay at zero.
+    const fix = async (_runId, ledgerRoot, _issue, attemptNumber) => {
+      appendEvent(
+        {
+          type: "fix.config_error",
+          runId,
+          issueKey: issue.key,
+          attempt: attemptNumber,
+          reason: "base commit not found",
+        },
+        ledgerRoot,
+      );
+      return { success: false, reason: "base commit not found", configError: true };
+    };
+
+    for (let cycle = 0; cycle < 5; cycle += 1) {
+      await processCycle(runId, runsRoot, async () => [issue], "test", "main", null, {
+        fix,
+        baseCommit: null,
+      });
+    }
+
+    const events = readEvents(runId, runsRoot);
+    assert.equal(countAttemptsForIssue(runId, runsRoot, issue.key), 0, "no attempt was counted");
+    assert.ok(!events.some((e) => e.type === "issue.skipped"), "a config error never skips the issue");
+    assert.ok(
+      !events.some((e) => e.type === "phase.changed" && e.to === "skipped"),
+      "the issue phase is never marked skipped",
+    );
+    assert.equal(
+      events.filter((e) => e.type === "fix.config_error").length,
+      5,
+      "every cycle retried the issue",
+    );
+  });
+});
+
 test("empty queue recheck: waits and re-queries when no eligible issues", async () => {
   const mockClient = async () => [
     { key: "ISSUE-4", rule: "javascript:S1481", component: "proj:src/c.js", line: 20, impacts: [], severity: "BLOCKER", type: "CODE_SMELL" },

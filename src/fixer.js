@@ -4,7 +4,11 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { appendEvent, readEvents, sessionIdForRun, updatePhase } from "./ledger.js";
-import { resolveBinOnce } from "./bins.js";
+import { resolveBinOnce, runCapture } from "./bins.js";
+
+// Re-exported so existing importers (run-one script, tests) keep pulling the
+// shared launcher from the fixer; the definition now lives in src/bins.js.
+export { runCapture } from "./bins.js";
 
 export const DEFAULT_TIRION_PROFILE = "openai_compatible";
 export const DEFAULT_TIRION_MODEL = "qwen/qwen4-35b-a3b";
@@ -198,43 +202,6 @@ export function branchNameForIssueKey(issueKey) {
     }
   }
   return `fix/${slug}`;
-}
-
-// Shared process launcher: every program this app starts goes through here so
-// callers always pass an absolute path (see src/bins.js). Exported so the
-// run-one script reuses the same launch path instead of duplicating it.
-export function runCapture(command, args, options = {}) {
-  const { timeoutMs = GIT_TIMEOUT_MS, cwd } = options;
-  return new Promise((resolve, reject) => {
-    let child;
-    try {
-      child = spawn(command, args, { cwd });
-    } catch (error) {
-      reject(error);
-      return;
-    }
-    let stdout = "";
-    let stderr = "";
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGTERM");
-    }, timeoutMs);
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    child.on("error", (error) => {
-      clearTimeout(timer);
-      reject(error);
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      resolve({ exitCode: code ?? 1, stdout, stderr, timedOut });
-    });
-  });
 }
 
 // Launches git through its absolute path: bare names resolved through PATH
@@ -512,6 +479,19 @@ export async function fixIssue(options = {}) {
       runsRoot,
     );
     return { success: true, reason: "already retained", commit: retained };
+  }
+
+  // A manifest without a base commit is a configuration error, not a failed
+  // attempt: the loop resolves one before every cycle (see the night-run
+  // script), so it can only appear when that resolution failed. It is recorded
+  // as config_error and returned with configError set, so the scheduler never
+  // counts it toward the two-attempt limit and never marks the issue skipped.
+  if (typeof baseCommit !== "string" || baseCommit.trim() === "") {
+    appendEvent(
+      { type: "fix.config_error", runId, issueKey, reason: "base commit not found" },
+      runsRoot,
+    );
+    return { success: false, reason: "base commit not found", configError: true };
   }
 
   const baseCheck = await git([

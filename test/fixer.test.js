@@ -412,6 +412,34 @@ test("a plain failed attempt records the stderr tail in fix.failed", async (t) =
   );
 });
 
+// A manifest with no base commit is a configuration error: it never reaches
+// Tirion, never counts as an attempt and never marks the issue skipped.
+test("a missing base commit is a config_error, not a failed attempt", async (t) => {
+  const setup = setupFixRun(t, "run-no-base", { key: "ISSUE-NOBASE" });
+  setup.manifest.baseCommit = null;
+  let spawned = 0;
+  const spawner = async () => {
+    spawned += 1;
+    return { exitCode: 0, stdout: "", stderr: "", timedOut: false };
+  };
+
+  const result = await runFix({ setup, spawnTirion: spawner });
+
+  assert.equal(result.success, false);
+  assert.equal(result.reason, "base commit not found");
+  assert.equal(result.configError, true, "the failure is flagged as a config error");
+  assert.equal(spawned, 0, "Tirion never runs without a base commit");
+
+  const events = readEvents(setup.runId, setup.runsRoot);
+  assert.equal(events.filter((e) => e.type === "fix.attempted").length, 0);
+  assert.equal(events.filter((e) => e.type === "fix.failed").length, 0);
+  const configErrors = events.filter((e) => e.type === "fix.config_error");
+  assert.equal(configErrors.length, 1);
+  assert.equal(configErrors[0].reason, "base commit not found");
+  // The phase stays as it was: nothing was marked skipped or rejected.
+  assert.equal(readState(setup.runId, setup.runsRoot).phase, "created");
+});
+
 test("a provider error retries without counting an attempt", async (t) => {
   const setup = setupFixRun(t, "run-provider-error");
   const fake = fakeTirionSpawner(

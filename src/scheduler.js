@@ -127,6 +127,10 @@ export async function processCycle(
         }
       }
       return;
+    } else if (result.configError) {
+      // A missing base commit is a configuration error, not a failed attempt:
+      // it never counts toward the two-attempt limit and never skips the
+      // issue. A later cycle retries it once the base commit resolves.
     } else if (attemptNumber >= 2) {
       // After second failure, skip the issue
       appendEvent(

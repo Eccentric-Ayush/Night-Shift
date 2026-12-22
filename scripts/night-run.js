@@ -7,7 +7,7 @@ import { randomInt } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
-import { resolveBinOnce } from "../src/bins.js";
+import { getCurrentCommit, resolveBinOnce } from "../src/bins.js";
 import { appendEvent, createRun, readEvents } from "../src/ledger.js";
 import { worktreePrune } from "../src/fixer.js";
 import { createRunId, processCycle } from "../src/scheduler.js";
@@ -139,6 +139,11 @@ export async function runNightLoop(options = {}) {
     branch = "main",
     token,
     repoRoot = process.cwd(),
+    // Test seam: how the loop reads the base commit. Production reuses the
+    // shared getCurrentCommit helper from src/bins.js, so every git launch
+    // goes through src/bins.js (absolute path only). Tests inject a stub so
+    // no real git is started.
+    getCurrentCommit: getCurrentCommitImpl = getCurrentCommit,
     pollIntervalMs = getNsPollIntervalMs(),
     heartbeatIntervalMs = HEARTBEAT_INTERVAL_MS,
     sleep: sleepImpl = sleep,
@@ -178,11 +183,44 @@ export async function runNightLoop(options = {}) {
   try {
     while (!stopped) {
       cycle += 1;
+      // The base commit is resolved at the start of every cycle, through the
+      // same helper run-one.js uses (src/bins.js, absolute git path). Without
+      // it the fixer fails every issue with "base commit not found", so a
+      // cycle with no resolvable commit is never run: it is logged as
+      // loop.error, waited out with the cycle backoff and retried. No issue is
+      // ever marked failed or skipped for a missing base commit.
+      let baseCommit = null;
+      while (!stopped) {
+        try {
+          const resolved = await getCurrentCommitImpl();
+          if (typeof resolved === "string" && resolved.trim() !== "") {
+            baseCommit = resolved;
+            break;
+          }
+        } catch {
+          // A launch failure is treated like a missing commit.
+        }
+        appendEvent(
+          { type: "loop.error", runId, cycle, reason: "base commit not resolvable" },
+          runsRoot,
+        );
+        await sleepUntil({
+          until: now() + backoffDelayMs(cycle),
+          isStopped: () => stopped,
+          sleep: sleepImpl,
+          now,
+        });
+      }
+      if (stopped) break;
+
       let eventCountBefore = readEvents(runId, runsRoot).length;
       try {
         // Cycles run strictly one at a time: this await is the only place a
         // cycle runs, and the next cycle cannot start until it settles.
-        await processCycle(runId, runsRoot, sonarClient, projectKey, branch, token, options);
+        await processCycle(runId, runsRoot, sonarClient, projectKey, branch, token, {
+          ...options,
+          baseCommit,
+        });
       } catch (error) {
         appendEvent(
           { type: "cycle.failed", runId, cycle, message: error?.message ?? String(error) },
