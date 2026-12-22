@@ -8,9 +8,9 @@
 // force-push, never log the token; git is only launched through src/bins.js.
 import { pathToFileURL } from "node:url";
 
-import { resolveBinOnce } from "../src/bins.js";
+import { getCurrentCommit } from "../src/bins.js";
 import { createRun, updatePhase, writeHandoff } from "../src/ledger.js";
-import { branchNameForIssueKey, fixIssue, loadFixerConfig, runCapture } from "../src/fixer.js";
+import { branchNameForIssueKey, fixIssue, loadFixerConfig } from "../src/fixer.js";
 import { getDisposition } from "../src/dispositions.js";
 import { publishFix } from "../src/publisher.js";
 import { buildManifest, createRunId } from "../src/scheduler.js";
@@ -18,23 +18,6 @@ import { fetchSonarIssues, isEligibleIssue, loadProjectKey, rankIssues } from ".
 
 const SONAR_BRANCH = "main";
 const FIX_ATTEMPT_NUMBER = 1;
-
-// Reads the HEAD commit through the shared launcher. Git is started by
-// absolute path (never a bare name); a missing git fails with a clear message
-// naming NS_GIT_BIN. A repo without any commit still yields null.
-export async function getCurrentCommit() {
-  // Resolved outside the try: a missing git must fail with the clear error
-  // naming NS_GIT_BIN instead of being swallowed into null.
-  const gitBin = resolveBinOnce("git");
-  let result;
-  try {
-    result = await runCapture(gitBin, ["rev-parse", "HEAD"]);
-  } catch {
-    return null;
-  }
-  if (result.exitCode !== 0) return null;
-  return result.stdout.trim();
-}
 
 export async function runOne({
   runsRoot = "runs",

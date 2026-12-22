@@ -143,6 +143,22 @@ export function createFakeSonar(rounds) {
   };
 }
 
+// Faked base-commit resolver: every call returns the scripted commit, or
+// throws when the script asks for a failure. The night-run loop resolves the
+// base commit through this seam, so no test starts real git for it.
+export function fakeCommitResolver(commits) {
+  const calls = { count: 0 };
+  return {
+    calls,
+    async resolve() {
+      calls.count += 1;
+      const next = commits[Math.min(calls.count - 1, commits.length - 1)];
+      if (next instanceof Error) throw next;
+      return next;
+    },
+  };
+}
+
 // Faked git operations so tests never push to a remote.
 export function fakeGitOps(results = {}) {
   const calls = { remoteBranchExists: 0, pushFixBranch: 0, deleteRemoteBranch: 0 };

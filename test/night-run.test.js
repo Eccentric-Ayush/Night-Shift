@@ -13,7 +13,12 @@ import {
   runNightLoop,
 } from "../scripts/night-run.js";
 import { readEvents, readState } from "../src/ledger.js";
-import { createFakeGithub, createFakeSonar, fakeGitOps } from "./helpers.js";
+import {
+  createFakeGithub,
+  createFakeSonar,
+  fakeCommitResolver,
+  fakeGitOps,
+} from "./helpers.js";
 
 // One eligible SonarQube issue: the same shape the scheduler tests use, so
 // the loop tests exercise the real scheduler cycle, not a stand-in.
@@ -45,6 +50,10 @@ function loopOptions(runsRoot, sonarClient, extra = {}) {
     repoRoot: "/repo",
     pollIntervalMs: 900000,
     prune: async () => ({ exitCode: 0, stdout: "", stderr: "" }),
+    // The loop resolves the base commit through the same helper run-one.js
+    // uses. Every loop test injects a stub so none of them starts real git;
+    // the tests about the resolution itself override this seam.
+    getCurrentCommit: async () => "base0000",
     ...extra,
   };
 }
@@ -371,6 +380,105 @@ test("a failed cycle is retried and the loop keeps running", async () => {
   // The retry waited through the backoff window before running again.
   assert.ok(sleeps.length >= 1);
   assert.ok(sleeps[0] >= 500 && sleeps[0] <= 1000, `backoff was ${sleeps[0]}ms`);
+});
+
+// The cycle must carry the resolved base commit into the manifest the fixer
+// runs with, so a manifest never ends up with baseCommit null.
+test("the cycle passes the current commit into every manifest", async () => {
+  const { runsRoot, cleanup } = tempRuns();
+  const sonar = createFakeSonar([[ISSUE]]);
+  const commits = fakeCommitResolver(["commit-a", "commit-b"]);
+  const controller = new AbortController();
+  const manifests = [];
+
+  const loop = runNightLoop(
+    loopOptions(runsRoot, sonar.openIssues, {
+      signal: controller.signal,
+      runId: "night-run-base-commit",
+      getCurrentCommit: commits.resolve,
+      fix: (runId, _runsRoot, issue, attemptNumber, options) => {
+        manifests.push({ baseCommit: options.baseCommit, attemptNumber });
+        return { success: false, reason: "stubbed fixer" };
+      },
+      onCycle: ({ cycle }) => {
+        if (cycle >= 2) controller.abort();
+      },
+    }),
+  );
+
+  const result = await loop;
+  cleanup();
+
+  assert.equal(commits.calls.count, 2, "the base commit is resolved at the start of every cycle");
+  assert.deepEqual(manifests, [
+    { baseCommit: "commit-a", attemptNumber: 1 },
+    { baseCommit: "commit-b", attemptNumber: 1 },
+  ], "each cycle's manifest carries the commit resolved for it");
+});
+
+// A missing base commit is a configuration error: the loop logs loop.error,
+// waits the backoff and retries. No issue is ever failed or skipped for it.
+test("a missing base commit retries the cycle without skipping any issue", async () => {
+  const { runsRoot, cleanup } = tempRuns();
+  const sonar = createFakeSonar([[ISSUE]]);
+  const { state, sleep } = virtualClock();
+  const controller = new AbortController();
+  // The first two resolutions fail; the third one succeeds.
+  const commits = fakeCommitResolver([null, new Error("git exploded"), "commit-c"]);
+  let fixCalls = 0;
+
+  const loop = runNightLoop(
+    loopOptions(runsRoot, sonar.openIssues, {
+      signal: controller.signal,
+      runId: "night-run-missing-base",
+      now: () => state.now,
+      getCurrentCommit: commits.resolve,
+      sleep,
+      fix: () => {
+        fixCalls += 1;
+        return { success: false, reason: "stubbed fixer" };
+      },
+      // Stop right after the first processed cycle: a processed cycle waits no
+      // poll interval, so without this the loop would run forever.
+      onCycle: () => {
+        controller.abort();
+      },
+    }),
+  );
+
+  const result = await loop;
+  const events = readEvents(result.runId, runsRoot);
+  cleanup();
+
+  const errors = events.filter((event) => event.type === "loop.error");
+  assert.equal(errors.length, 2, "each failed resolution logged a loop.error");
+  assert.ok(errors.every((event) => event.reason.includes("base commit")));
+
+  // The backoff was waited out between the failed resolutions.
+  assert.ok(state.now > 0, "the loop waited the backoff before retrying");
+
+  // While the commit could not be resolved, no cycle ran at all: nothing was
+  // failed or skipped for the missing base commit. The window ends where the
+  // first cycle starts fixing an issue; the stubbed failure after that point
+  // is the cycle's own result, not a base-commit failure.
+  const firstFixing = events.findIndex(
+    (event) => event.type === "phase.changed" && event.to === "fixing",
+  );
+  assert.ok(firstFixing > 0, "the cycle reached the fixing phase once the commit resolved");
+  const missingCommitWindow = events.slice(0, firstFixing);
+  assert.ok(
+    !missingCommitWindow.some((event) => event.type === "issue.skipped"),
+    "no issue was skipped for a missing base commit",
+  );
+  assert.ok(
+    !missingCommitWindow.some((event) => event.type === "phase.changed" && event.to === "skipped"),
+    "no issue was marked skipped",
+  );
+  assert.ok(
+    !missingCommitWindow.some((event) => event.type === "fix.failed"),
+    "no fix was recorded as failed for a missing base commit",
+  );
+  assert.equal(fixCalls, 1, "the cycle ran once the commit resolved");
 });
 
 test("the loop never touches GitHub or git remotes on the no-candidate path", async () => {
