@@ -140,30 +140,51 @@ function hasTransientMarker(text) {
   return false;
 }
 
+
 export function classifyTirionResult({ exitCode, stdout, stderr, timedOut }) {
   if (timedOut || exitCode === TIMEOUT_EXIT_CODE) {
     return { kind: "failed_attempt", reason: "timeout" };
   }
+
   if (exitCode === 0) {
     return { kind: "ran", reason: null };
   }
+
+  if (exitCode === USAGE_EXIT_CODE) {
+    return {
+      kind: "usage_error",
+      reason: `tirion usage error (exit ${USAGE_EXIT_CODE})`,
+    };
+  }
+
+  if (exitCode === NOT_FOUND_EXIT_CODE) {
+    return {
+      kind: "not_found",
+      reason: `tirion not found (exit ${NOT_FOUND_EXIT_CODE})`,
+    };
+  }
+
+  if (exitCode === INTERRUPTED_EXIT_CODE) {
+    return {
+      kind: "interrupted",
+      reason: `tirion interrupted (exit ${INTERRUPTED_EXIT_CODE})`,
+    };
+  }
+
   const text = `${stdout ?? ""}\n${stderr ?? ""}`;
-  if (PROVIDER_FAILURE_EXIT_CODES.has(exitCode) || hasTransientMarker(text)) {
+
+  if (
+    PROVIDER_FAILURE_EXIT_CODES.has(exitCode) ||
+    hasTransientMarker(text)
+  ) {
     return {
       kind: "transient",
       reason: `provider error (exit ${exitCode})`,
     };
   }
-  if (exitCode === USAGE_EXIT_CODE) {
-    return { kind: "usage_error", reason: `tirion usage error (exit ${USAGE_EXIT_CODE})` };
-  }
-  if (exitCode === NOT_FOUND_EXIT_CODE) {
-    return { kind: "not_found", reason: `tirion not found (exit ${NOT_FOUND_EXIT_CODE})` };
-  }
-  if (exitCode === INTERRUPTED_EXIT_CODE) {
-    return { kind: "interrupted", reason: `tirion interrupted (exit ${INTERRUPTED_EXIT_CODE})` };
-  }
+
   const detail = text.trim();
+
   return {
     kind: "failed_attempt",
     reason: `tirion exited with code ${exitCode}: ${detail}`,
@@ -226,7 +247,7 @@ export function worktreePrune(repoRoot) {
 }
 
 async function defaultSpawnTirion(command, args, options = {}) {
-  return runCapture(command, args, { ...options, timeoutMs: CHECK_TIMEOUT_MS });
+  return runCapture(command, args, options);
 }
 
 function backoffDelayMs(attempt) {
@@ -530,8 +551,9 @@ export async function fixIssue(options = {}) {
   let modelIndex = 0;
   let attemptsOnModel = 0;
   let consecutiveTransient = 0;
+  let totalAttempts = Math.max(0, (manifest.attempts ?? 1) - 1);
 
-  while (modelIndex < models.length) {
+  while (modelIndex < models.length && totalAttempts < 2) {
     const model = models[modelIndex];
     const sessionId = `${sessionPrefix}-${randomUUID()}`;
     const args = buildTirionArgs({
@@ -551,7 +573,10 @@ export async function fixIssue(options = {}) {
     // only resolved when the default spawner is used: injected test spawners
     // supply their own command and must not require a real tirion on disk.
     const command = tirionCommand ?? (usesDefaultSpawner ? resolveBinOnce("tirion") : "tirion");
-    const tirionResult = await spawnTirion(command, args, { cwd: worktreePath });
+    const tirionResult = await spawnTirion(command, args, {
+      cwd: worktreePath,
+      timeoutMs: config.timeoutSeconds * 1000 + 30000,
+    });
     const classification = classifyTirionResult(tirionResult);
 
     if (classification.kind === "transient") {
@@ -610,12 +635,17 @@ export async function fixIssue(options = {}) {
         runsRoot,
       );
       updatePhase(runId, "rejected", runsRoot, { lastFailureReason: classification.reason });
-      return { success: false, reason: classification.reason };
+      return {
+        success: false,
+        reason: classification.reason,
+        interrupted: classification.kind === "interrupted",
+      };
     }
 
     consecutiveTransient = 0;
 
     if (classification.kind === "failed_attempt") {
+      totalAttempts += 1;
       // An attempt counts only when Tirion ran and produced a bad result.
       attemptsOnModel += 1;
       appendEvent(
@@ -623,7 +653,7 @@ export async function fixIssue(options = {}) {
           type: "fix.attempted",
           runId,
           issueKey,
-          attempt: attemptsOnModel,
+          attempt: totalAttempts,
           model,
           rule: issue.rule,
           filePath: issue.filePath,
@@ -651,7 +681,21 @@ export async function fixIssue(options = {}) {
       await sleepFn(backoffDelayMs(attemptsOnModel));
       continue;
     }
+    totalAttempts += 1;
 
+    appendEvent(
+      {
+        type: "fix.attempted",
+        runId,
+        issueKey,
+        attempt: totalAttempts,
+        model,
+        rule: issue.rule,
+        filePath: issue.filePath,
+        line: issue.line,
+      },
+      runsRoot,
+    );
     appendEvent({ type: "fix.result_received", runId, issueKey, model }, runsRoot);
     updatePhase(runId, "checking", runsRoot, { currentIssueKey: issueKey });
     const verification = await verifyCandidate({

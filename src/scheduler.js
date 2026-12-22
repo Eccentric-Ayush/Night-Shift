@@ -115,13 +115,29 @@ export async function processCycle(
     const attemptNumber = attemptCount + 1;
     updatePhase(runId, "fixing", runsRoot, { currentIssueKey: issueKey });
     const result = await runFix(runId, runsRoot, issue, attemptNumber, options);
+    if (result.interrupted || options.signal?.aborted) {
+      return;
+    }
 
     if (result.success) {
       updatePhase(runId, "retained", runsRoot);
       // Step 4b: the Fixer retained a commit; publish it unless this run
       // injected a publisher stub (tests do).
       if (options.publish !== false && result.commit) {
-        const publishResult = await runPublish(runId, runsRoot, issue, result.commit, options);
+        const manifest = buildManifest(
+          runId,
+          issue,
+          attemptNumber,
+          options.baseCommit
+        );
+
+        const publishResult = await runPublish(
+          runId,
+          runsRoot,
+          manifest.issue,
+          result.commit,
+          options
+        );
         if (publishResult.disposition === "verified") {
           return;
         }
