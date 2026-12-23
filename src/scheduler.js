@@ -7,6 +7,7 @@ import {
   readEvents,
   runDir,
   sessionIdForRun,
+  writeHandoff,
 } from "./ledger.js";
 import { fixIssue, loadFixerConfig } from "./fixer.js";
 import { publishFix, branchNameForIssueKey } from "./publisher.js";
@@ -284,6 +285,10 @@ export async function attemptFix(runId, runsRoot, issue, attemptNumber, options 
     sleep,
   } = options;
   const manifest = buildManifest(runId, issue, attemptNumber, baseCommit);
+  writeHandoff(manifest, runsRoot);
+  updatePhase(runId, "handoff_written", runsRoot, {
+    currentIssueKey: issue.key,
+  });
   return fixIssue({
     manifest,
     repoRoot,
