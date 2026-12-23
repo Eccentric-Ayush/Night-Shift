@@ -235,3 +235,17 @@ See [Seeded SonarQube Issues](docs/seeded-sonar-issues.md).
 - Pankaj Tiwari
 
 Built for the Night Shift Hackathon.
+
+## AI Tools Used
+
+- **Tirion:** Code development, debugging, test generation,
+  and automated code remediation.
+- **Omega:** Agent-based safety review and supervised
+  delegation to Tirion.
+- **Claude:** Architecture planning, implementation
+  guidance, and technical problem-solving.
+- **ChatGPT:** Debugging assistance, integration guidance,
+  regression testing, documentation, and demo video production.
+
+All generated changes were subject to developer review.
+Automated remediation pull requests are not automatically merged.
