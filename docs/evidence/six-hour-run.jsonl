@@ -1,0 +1,521 @@
+{"timestamp": "2026-12-22T13:09:27.289Z", "type": "run.created", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:09:27.290Z", "type": "night-run.started", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:09:27.339Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "created", "to": "selected"}
+{"timestamp": "2026-12-22T13:09:28.204Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:09:28.909Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:09:28.909Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:09:29.637Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:09:29.638Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:09:30.049Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:09:30.434Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "fixing"}
+{"timestamp": "2026-12-22T13:09:30.438Z", "type": "fix.started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:09:30.455Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "fixing"}
+{"timestamp": "2026-12-22T13:09:30.625Z", "type": "fix.worktree_created", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:09:30.628Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:19:38.170Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S128", "filePath": "src/seeded/issue-08.js", "line": 8}
+{"timestamp": "2026-12-22T13:19:38.170Z", "type": "fix.failed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "attempt": 1, "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:19:39.040Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:28:47.213Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "attempt": 2, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S128", "filePath": "src/seeded/issue-08.js", "line": 8}
+{"timestamp": "2026-12-22T13:28:47.214Z", "type": "fix.result_received", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:28:47.216Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-22T13:28:54.374Z", "type": "fix.retained", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "model": "qwen/qwen4-35b-a3b", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:28:54.375Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "checking", "to": "retained"}
+{"timestamp": "2026-12-22T13:28:54.377Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "retained"}
+{"timestamp": "2026-12-22T13:28:55.926Z", "type": "publish.push_started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:28:58.172Z", "type": "publish.pushed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:28:58.173Z", "type": "publish.pr_opening", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd"}
+{"timestamp": "2026-12-22T13:28:59.803Z", "type": "publish.pr_opened", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "prNumber": 24}
+{"timestamp": "2026-12-22T13:28:59.805Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "disposition": "pr_open", "prNumber": 24}
+{"timestamp": "2026-12-22T13:29:00.771Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "prNumber": 24}
+{"timestamp": "2026-12-22T13:29:21.345Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "prNumber": 24}
+{"timestamp": "2026-12-22T13:29:42.208Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "prNumber": 24}
+{"timestamp": "2026-12-22T13:29:43.022Z", "type": "publish.verified", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "prNumber": 24, "gate": "ok"}
+{"timestamp": "2026-12-22T13:29:43.022Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "branch": "fix/aakj72akwoe-kznqo3qd", "disposition": "verified", "prNumber": 24}
+{"timestamp": "2026-12-22T13:29:43.024Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:29:43.040Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "selected"}
+{"timestamp": "2026-12-22T13:29:43.443Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:29:44.018Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:29:44.018Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:29:44.590Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:29:44.590Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:29:45.378Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:29:45.379Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T13:29:45.893Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T13:29:45.896Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "fixing"}
+{"timestamp": "2026-12-22T13:29:45.897Z", "type": "fix.started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:29:45.914Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "fixing"}
+{"timestamp": "2026-12-22T13:29:45.998Z", "type": "fix.worktree_created", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:29:45.998Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:34:55.940Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S3516", "filePath": "src/seeded/issue-09.js", "line": 1}
+{"timestamp": "2026-12-22T13:34:55.940Z", "type": "fix.result_received", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:34:55.945Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-22T13:35:02.526Z", "type": "fix.retained", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "model": "qwen/qwen4-35b-a3b", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:35:02.527Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "checking", "to": "retained"}
+{"timestamp": "2026-12-22T13:35:02.528Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "retained"}
+{"timestamp": "2026-12-22T13:35:04.572Z", "type": "publish.push_started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:35:07.056Z", "type": "publish.pushed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:35:07.057Z", "type": "publish.pr_opening", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc"}
+{"timestamp": "2026-12-22T13:35:08.394Z", "type": "publish.pr_opened", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:08.395Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "disposition": "pr_open", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:09.070Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:29.755Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:50.440Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:51.264Z", "type": "publish.verified", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "prNumber": 25, "gate": "ok"}
+{"timestamp": "2026-12-22T13:35:51.264Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "branch": "fix/aakj72z-woe-kznqo3qc", "disposition": "verified", "prNumber": 25}
+{"timestamp": "2026-12-22T13:35:51.265Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:35:51.282Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "selected"}
+{"timestamp": "2026-12-22T13:35:51.567Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:35:52.028Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:35:52.030Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:35:52.748Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:35:52.749Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:35:53.155Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:35:53.155Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T13:35:53.777Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T13:35:53.777Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T13:35:53.780Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "fixing"}
+{"timestamp": "2026-12-22T13:35:53.781Z", "type": "fix.started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:35:53.798Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "fixing"}
+{"timestamp": "2026-12-22T13:35:53.887Z", "type": "fix.worktree_created", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:35:53.888Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:41:37.105Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S3516", "filePath": "src/seeded/issue-10.js", "line": 1}
+{"timestamp": "2026-12-22T13:41:37.108Z", "type": "fix.result_received", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:41:37.112Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-22T13:41:44.170Z", "type": "fix.retained", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "model": "qwen/qwen4-35b-a3b", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:41:44.171Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "checking", "to": "retained"}
+{"timestamp": "2026-12-22T13:41:44.173Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "retained"}
+{"timestamp": "2026-12-22T13:41:45.679Z", "type": "publish.push_started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:41:48.118Z", "type": "publish.pushed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:41:48.118Z", "type": "publish.pr_opening", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv"}
+{"timestamp": "2026-12-22T13:41:49.741Z", "type": "publish.pr_opened", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "prNumber": 26}
+{"timestamp": "2026-12-22T13:41:49.743Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "disposition": "pr_open", "prNumber": 26}
+{"timestamp": "2026-12-22T13:41:50.482Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "prNumber": 26}
+{"timestamp": "2026-12-22T13:42:11.172Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "prNumber": 26}
+{"timestamp": "2026-12-22T13:42:32.060Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "prNumber": 26}
+{"timestamp": "2026-12-22T13:42:32.950Z", "type": "publish.verified", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "prNumber": 26, "gate": "ok"}
+{"timestamp": "2026-12-22T13:42:32.950Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "branch": "fix/aakj72zlwoe-kznqo3qv", "disposition": "verified", "prNumber": 26}
+{"timestamp": "2026-12-22T13:42:32.952Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:42:32.968Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "selected"}
+{"timestamp": "2026-12-22T13:42:33.983Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:42:34.463Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:42:34.463Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:42:35.079Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:42:35.080Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:42:35.540Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:42:35.541Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T13:42:35.948Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T13:42:35.948Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T13:42:35.948Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T13:42:35.951Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "fixing"}
+{"timestamp": "2026-12-22T13:42:35.951Z", "type": "fix.started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:42:35.969Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "fixing"}
+{"timestamp": "2026-12-22T13:42:36.076Z", "type": "fix.worktree_created", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:42:36.077Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:45:44.938Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S3516", "filePath": "src/seeded/issue-11.js", "line": 1}
+{"timestamp": "2026-12-22T13:45:44.938Z", "type": "fix.result_received", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:45:44.940Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-22T13:45:51.770Z", "type": "fix.retained", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "model": "qwen/qwen4-35b-a3b", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:45:51.771Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "checking", "to": "retained"}
+{"timestamp": "2026-12-22T13:45:51.772Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "retained"}
+{"timestamp": "2026-12-22T13:45:53.285Z", "type": "publish.push_started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:45:55.646Z", "type": "publish.pushed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:45:55.646Z", "type": "publish.pr_opening", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr"}
+{"timestamp": "2026-12-22T13:45:57.128Z", "type": "publish.pr_opened", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27}
+{"timestamp": "2026-12-22T13:45:57.129Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "disposition": "pr_open", "prNumber": 27}
+{"timestamp": "2026-12-22T13:45:57.883Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27}
+{"timestamp": "2026-12-22T13:46:18.568Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27}
+{"timestamp": "2026-12-22T13:46:39.144Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27}
+{"timestamp": "2026-12-22T13:46:59.940Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27}
+{"timestamp": "2026-12-22T13:47:00.861Z", "type": "publish.verified", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "prNumber": 27, "gate": "ok"}
+{"timestamp": "2026-12-22T13:47:00.861Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "branch": "fix/aakj72yuwoe-kznqo3qr", "disposition": "verified", "prNumber": 27}
+{"timestamp": "2026-12-22T13:47:00.879Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "selected"}
+{"timestamp": "2026-12-22T13:47:01.131Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:47:01.625Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:47:01.625Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:47:02.192Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:47:02.192Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:47:02.603Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:47:02.603Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T13:47:03.114Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T13:47:03.115Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T13:47:03.115Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T13:47:03.115Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T13:47:03.121Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "fixing"}
+{"timestamp": "2026-12-22T13:47:03.122Z", "type": "fix.started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:47:03.141Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "fixing"}
+{"timestamp": "2026-12-22T13:47:03.229Z", "type": "fix.worktree_created", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:47:03.230Z", "type": "fix.model_tried", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:54:44.341Z", "type": "fix.attempted", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S3516", "filePath": "src/seeded/issue-12.js", "line": 1}
+{"timestamp": "2026-12-22T13:54:44.341Z", "type": "fix.result_received", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-22T13:54:44.343Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-22T13:54:51.184Z", "type": "fix.retained", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "model": "qwen/qwen4-35b-a3b", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:54:51.186Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "checking", "to": "retained"}
+{"timestamp": "2026-12-22T13:54:51.187Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "retained"}
+{"timestamp": "2026-12-22T13:54:52.669Z", "type": "publish.push_started", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:54:54.896Z", "type": "publish.pushed", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:54:54.897Z", "type": "publish.pr_opening", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs"}
+{"timestamp": "2026-12-22T13:54:56.250Z", "type": "publish.pr_opened", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "prNumber": 28}
+{"timestamp": "2026-12-22T13:54:56.252Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "disposition": "pr_open", "prNumber": 28}
+{"timestamp": "2026-12-22T13:54:56.924Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "prNumber": 28}
+{"timestamp": "2026-12-22T13:55:17.609Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "prNumber": 28}
+{"timestamp": "2026-12-22T13:55:38.400Z", "type": "publish.verify_poll", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "prNumber": 28}
+{"timestamp": "2026-12-22T13:55:39.344Z", "type": "publish.verified", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "prNumber": 28, "gate": "ok"}
+{"timestamp": "2026-12-22T13:55:39.345Z", "type": "publish.disposition", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "branch": "fix/aakj72yxwoe-kznqo3qs", "disposition": "verified", "prNumber": 28}
+{"timestamp": "2026-12-22T13:55:39.346Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T13:55:39.363Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "retained", "to": "selected"}
+{"timestamp": "2026-12-22T13:55:39.730Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T13:55:40.184Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T13:55:40.184Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T13:55:41.014Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T13:55:41.015Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T13:55:41.673Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T13:55:41.673Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T13:55:42.084Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T13:55:42.084Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T13:55:42.085Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T13:55:42.085Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T13:55:42.086Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T13:55:42.087Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T14:00:42.093Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:05:42.096Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:10:42.091Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:10:42.105Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T14:10:43.923Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T14:10:44.615Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T14:10:44.616Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T14:10:45.215Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T14:10:45.215Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T14:10:45.646Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T14:10:45.647Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T14:10:46.083Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T14:10:46.083Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T14:10:46.084Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T14:10:46.085Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T14:10:46.086Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T14:10:46.088Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T14:15:46.179Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:20:46.279Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:25:46.192Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:25:46.207Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T14:25:46.704Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T14:25:47.621Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T14:25:47.621Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T14:25:48.210Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T14:25:48.210Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T14:25:48.644Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T14:25:48.645Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T14:25:49.054Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T14:25:49.054Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T14:25:49.055Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T14:25:49.055Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T14:25:49.055Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T14:25:49.057Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T14:30:49.155Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:35:49.194Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:40:49.151Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:40:49.167Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T14:40:49.680Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T14:40:50.357Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T14:40:50.358Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T14:40:51.174Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T14:40:51.175Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T14:40:51.621Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T14:40:51.621Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T14:40:52.031Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T14:40:52.031Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T14:40:52.032Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T14:40:52.032Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T14:40:52.032Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T14:40:52.033Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T14:45:52.075Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:50:52.149Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:55:52.137Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T14:55:52.153Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T14:55:53.151Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T14:55:53.827Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T14:55:53.828Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T14:55:54.542Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T14:55:54.543Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T14:55:55.012Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T14:55:55.013Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T14:55:55.464Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T14:55:55.464Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T14:55:55.464Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T14:55:55.465Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T14:55:55.465Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T14:55:55.467Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T15:00:55.550Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:05:55.651Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:10:55.568Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:10:55.583Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T15:10:56.137Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T15:10:56.904Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T15:10:56.904Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T15:10:57.517Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T15:10:57.518Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T15:10:57.980Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T15:10:57.980Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T15:10:58.494Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T15:10:58.494Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T15:10:58.494Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T15:10:58.495Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T15:10:58.495Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T15:10:58.497Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T15:15:58.588Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:20:58.688Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:25:58.597Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:25:58.613Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T15:25:59.521Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T15:26:00.173Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T15:26:00.174Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T15:26:00.809Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T15:26:00.810Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T15:26:01.566Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T15:26:01.567Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T15:26:01.975Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T15:26:01.976Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T15:26:01.976Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T15:26:01.977Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T15:26:01.978Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T15:26:01.980Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T15:31:02.082Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:36:02.182Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:41:02.048Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:41:02.066Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T15:41:03.086Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T15:41:03.724Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T15:41:03.728Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T15:41:04.397Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T15:41:04.398Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T15:41:04.850Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T15:41:04.850Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T15:41:05.260Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T15:41:05.260Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T15:41:05.261Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T15:41:05.261Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T15:41:05.261Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T15:41:05.263Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T15:46:05.366Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:51:05.466Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:56:05.365Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T15:56:05.414Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T15:56:06.477Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T15:56:07.437Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T15:56:07.438Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T15:56:08.308Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T15:56:08.309Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T15:56:08.879Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T15:56:08.880Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T15:56:09.364Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T15:56:09.365Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T15:56:09.365Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T15:56:09.366Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T15:56:09.367Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T15:56:09.368Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T16:01:09.470Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:06:09.570Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:11:09.470Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:11:09.489Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T16:11:10.253Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T16:11:10.953Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T16:11:10.954Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T16:11:11.541Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T16:11:11.542Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T16:11:12.025Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T16:11:12.026Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T16:11:12.464Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T16:11:12.465Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T16:11:12.465Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T16:11:12.465Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T16:11:12.466Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T16:11:12.467Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T16:16:12.569Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:21:12.655Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:26:12.570Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:26:12.600Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T16:26:13.059Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T16:26:13.929Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T16:26:13.929Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T16:26:14.657Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T16:26:14.659Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T16:26:15.158Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T16:26:15.159Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T16:26:15.614Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T16:26:15.616Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T16:26:15.617Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T16:26:15.618Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T16:26:15.618Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T16:26:15.619Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T16:31:15.724Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:36:15.939Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:41:15.733Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:41:15.850Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T16:41:16.908Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T16:41:17.731Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T16:41:17.734Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T16:41:18.476Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T16:41:18.492Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T16:41:19.005Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T16:41:19.006Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T16:41:19.522Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T16:41:19.523Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T16:41:19.526Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T16:41:19.526Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T16:41:19.527Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T16:41:19.536Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T16:46:19.676Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:51:19.939Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:56:19.683Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T16:56:19.914Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T16:56:21.077Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T16:56:21.861Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T16:56:21.864Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T16:56:22.570Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T16:56:22.575Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T16:56:23.134Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T16:56:23.144Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T16:56:23.628Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T16:56:23.641Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T16:56:23.641Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T16:56:23.642Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T16:56:23.649Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T16:56:23.664Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T17:01:23.811Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:06:24.038Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:11:23.868Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:11:24.050Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T17:11:25.030Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T17:11:25.721Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T17:11:25.721Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T17:11:26.549Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T17:11:26.550Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T17:11:27.165Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T17:11:27.166Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T17:11:27.619Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T17:11:27.621Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T17:11:27.623Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T17:11:27.625Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T17:11:27.625Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T17:11:27.629Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T17:16:28.087Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:21:28.465Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:26:27.799Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:26:28.013Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T17:26:28.899Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T17:26:29.725Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T17:26:29.725Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T17:26:31.332Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T17:26:31.333Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T17:26:31.919Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T17:26:31.920Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T17:26:32.433Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T17:26:32.436Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T17:26:32.437Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T17:26:32.438Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T17:26:32.439Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T17:26:32.442Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T17:31:32.548Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:36:32.649Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:41:32.486Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:41:32.507Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T17:41:33.524Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T17:41:34.239Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T17:41:34.239Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T17:41:34.958Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T17:41:34.959Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T17:41:35.506Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T17:41:35.506Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T17:41:35.914Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T17:41:35.915Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T17:41:35.915Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T17:41:35.915Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T17:41:35.916Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T17:41:35.917Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T17:46:35.976Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:51:36.075Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:56:36.019Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T17:56:36.041Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T17:56:36.842Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T17:56:37.529Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T17:56:37.529Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T17:56:38.425Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T17:56:38.425Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T17:56:38.842Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T17:56:38.843Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T17:56:39.507Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T17:56:39.507Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T17:56:39.508Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T17:56:39.508Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T17:56:39.508Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T17:56:39.510Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T18:01:39.589Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:06:39.673Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:11:39.591Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:11:39.608Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T18:11:50.364Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T18:11:51.035Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T18:11:51.036Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T18:11:51.753Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T18:11:51.753Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T18:11:52.207Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T18:11:52.208Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T18:11:52.617Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T18:11:52.617Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T18:11:52.618Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T18:11:52.618Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T18:11:52.618Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T18:11:52.620Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T18:16:52.723Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:21:52.823Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:26:52.704Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:26:52.720Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T18:26:53.159Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T18:26:53.923Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T18:26:53.923Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T18:26:54.724Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T18:26:54.724Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T18:26:55.185Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T18:26:55.185Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T18:26:55.693Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T18:26:55.694Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T18:26:55.694Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T18:26:55.694Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T18:26:55.695Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T18:26:55.696Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T18:31:55.798Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:36:55.837Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:41:55.789Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:41:55.806Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T18:41:56.317Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T18:41:57.129Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T18:41:57.130Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T18:41:57.698Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T18:41:57.698Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T18:41:58.156Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T18:41:58.157Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T18:41:58.568Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T18:41:58.568Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T18:41:58.569Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T18:41:58.569Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T18:41:58.569Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T18:41:58.570Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T18:46:58.657Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:51:58.750Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:56:58.657Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T18:56:58.674Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "no_candidate", "to": "selected"}
+{"timestamp": "2026-12-22T18:56:59.767Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QY"}
+{"timestamp": "2026-12-22T18:57:00.457Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ"}
+{"timestamp": "2026-12-22T18:57:00.457Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qa"}
+{"timestamp": "2026-12-22T18:57:01.200Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Zywoe_KzNQO3Qb"}
+{"timestamp": "2026-12-22T18:57:01.200Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QT"}
+{"timestamp": "2026-12-22T18:57:01.644Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Y_woe_KzNQO3QU"}
+{"timestamp": "2026-12-22T18:57:01.645Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qd"}
+{"timestamp": "2026-12-22T18:57:02.258Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72aKwoe_KzNQO3Qe"}
+{"timestamp": "2026-12-22T18:57:02.259Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Z-woe_KzNQO3Qc"}
+{"timestamp": "2026-12-22T18:57:02.259Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72ZLwoe_KzNQO3QV"}
+{"timestamp": "2026-12-22T18:57:02.259Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72YUwoe_KzNQO3QR"}
+{"timestamp": "2026-12-22T18:57:02.260Z", "type": "issue.skipped", "runId": "run-1797944967285-t6s3cq", "issueKey": "AaKJ72Yxwoe_KzNQO3QS"}
+{"timestamp": "2026-12-22T18:57:02.261Z", "type": "phase.changed", "runId": "run-1797944967285-t6s3cq", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-22T19:02:02.363Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T19:07:02.463Z", "type": "night-run.heartbeat", "runId": "run-1797944967285-t6s3cq"}
+{"timestamp": "2026-12-22T19:12:02.271Z", "type": "night-run.stopped", "runId": "run-1797944967285-t6s3cq"}

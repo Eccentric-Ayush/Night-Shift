@@ -1,0 +1,11 @@
+{"timestamp": "2026-12-23T03:40:19.114Z", "type": "run.created", "runId": "omega-live-1797997219111"}
+{"timestamp": "2026-12-23T03:40:19.115Z", "type": "handoff.written", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1"}
+{"timestamp": "2026-12-23T03:40:19.118Z", "type": "fix.started", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "branch": "fix/omega-live-1"}
+{"timestamp": "2026-12-23T03:40:19.147Z", "type": "phase.changed", "runId": "omega-live-1797997219111", "from": "created", "to": "fixing"}
+{"timestamp": "2026-12-23T03:40:19.206Z", "type": "fix.worktree_created", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "branch": "fix/omega-live-1"}
+{"timestamp": "2026-12-23T03:40:19.209Z", "type": "fix.model_tried", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-23T03:41:03.956Z", "type": "fix.attempted", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "attempt": 1, "model": "qwen/qwen4-35b-a3b", "rule": "javascript:S128", "filePath": "target.js", "line": 4}
+{"timestamp": "2026-12-23T03:41:03.956Z", "type": "fix.result_received", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "model": "qwen/qwen4-35b-a3b"}
+{"timestamp": "2026-12-23T03:41:03.957Z", "type": "phase.changed", "runId": "omega-live-1797997219111", "from": "fixing", "to": "checking"}
+{"timestamp": "2026-12-23T03:41:04.750Z", "type": "fix.retained", "runId": "omega-live-1797997219111", "issueKey": "OMEGA-LIVE-1", "model": "qwen/qwen4-35b-a3b", "commit": "5fe63b3e10cf3347f99c4d3878794f619a45ccdb", "branch": "fix/omega-live-1"}
+{"timestamp": "2026-12-23T03:41:04.751Z", "type": "phase.changed", "runId": "omega-live-1797997219111", "from": "checking", "to": "retained"}

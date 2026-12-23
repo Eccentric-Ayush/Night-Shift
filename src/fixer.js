@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { spawnViaOmega } from "./omega.js";
 import { randomInt, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -247,7 +248,7 @@ export function worktreePrune(repoRoot) {
 }
 
 async function defaultSpawnTirion(command, args, options = {}) {
-  return runCapture(command, args, options);
+  return spawnViaOmega(command, args, options);
 }
 
 function backoffDelayMs(attempt) {
@@ -576,6 +577,10 @@ export async function fixIssue(options = {}) {
     const tirionResult = await spawnTirion(command, args, {
       cwd: worktreePath,
       timeoutMs: config.timeoutSeconds * 1000 + 30000,
+      store: path.join(
+        path.dirname(resultFile),
+        "omega-subagent-sessions.json"
+      ),
     });
     const classification = classifyTirionResult(tirionResult);
 

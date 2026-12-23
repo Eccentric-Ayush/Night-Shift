@@ -1,0 +1,17 @@
+{"timestamp": "2026-12-23T00:11:28.610Z", "type": "run.created", "runId": "run-1797984688606-nx8bf6"}
+{"timestamp": "2026-12-23T00:11:28.610Z", "type": "night-run.started", "runId": "run-1797984688606-nx8bf6"}
+{"timestamp": "2026-12-23T00:11:28.651Z", "type": "phase.changed", "runId": "run-1797984688606-nx8bf6", "from": "created", "to": "selected"}
+{"timestamp": "2026-12-23T00:11:29.346Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Zlwoe_KzNQO3QY", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:30.052Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Zlwoe_KzNQO3QZ", "reason": "open_fix_pr_on_file"}
+{"timestamp": "2026-12-23T00:11:30.053Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Zywoe_KzNQO3Qa", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:30.640Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Zywoe_KzNQO3Qb", "reason": "open_fix_pr_on_file"}
+{"timestamp": "2026-12-23T00:11:30.640Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Y_woe_KzNQO3QT", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.255Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Y_woe_KzNQO3QU", "reason": "open_fix_pr_on_file"}
+{"timestamp": "2026-12-23T00:11:31.255Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72aKwoe_KzNQO3Qd", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.724Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72aKwoe_KzNQO3Qe", "reason": "open_fix_pr_on_file"}
+{"timestamp": "2026-12-23T00:11:31.724Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Z-woe_KzNQO3Qc", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.725Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72ZLwoe_KzNQO3QV", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.725Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72YUwoe_KzNQO3QR", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.725Z", "type": "issue.skipped", "runId": "run-1797984688606-nx8bf6", "issueKey": "AaKJ72Yxwoe_KzNQO3QS", "reason": "disposition_verified"}
+{"timestamp": "2026-12-23T00:11:31.726Z", "type": "phase.changed", "runId": "run-1797984688606-nx8bf6", "from": "selected", "to": "no_candidate"}
+{"timestamp": "2026-12-23T00:16:38.622Z", "type": "night-run.stopped", "runId": "run-1797984688606-nx8bf6"}

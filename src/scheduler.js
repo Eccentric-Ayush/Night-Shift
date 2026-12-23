@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { reviewCandidate } from "./selector.js";
 import {
   createRun,
   readState,
@@ -7,6 +8,7 @@ import {
   readEvents,
   runDir,
   sessionIdForRun,
+  writeHandoff,
 } from "./ledger.js";
 import { fixIssue, loadFixerConfig } from "./fixer.js";
 import { publishFix, branchNameForIssueKey } from "./publisher.js";
@@ -111,7 +113,57 @@ export async function processCycle(
       );
       continue;
     }
+  const review = options.reviewCandidate ??
+    (runFix === defaultFixRunner && !options.spawnTirion
+      ? reviewCandidate
+      : null);
 
+  if (review) {
+    let verdict;
+
+    try {
+      verdict = await review(issue, options);
+
+      if (
+        !verdict?.omegaRunId ||
+        !["APPROVE", "REJECT"].includes(verdict.decision) ||
+        verdict.approved !== (verdict.decision === "APPROVE")
+      ) {
+        throw new Error("Invalid selector verdict");
+      }
+    } catch {
+      appendEvent({
+        type: "selector.failed",
+        runId,
+        issueKey,
+        reason: "Omega review unavailable",
+      }, runsRoot);
+
+      updatePhase(runId, "selector_failed", runsRoot);
+      return;
+    }
+
+    appendEvent({
+      type: "selector.reviewed",
+      runId,
+      issueKey,
+      decision: verdict.decision,
+      omegaRunId: verdict.omegaRunId,
+    }, runsRoot);
+
+    if (options.signal?.aborted) return;
+
+    if (!verdict.approved) {
+      appendEvent({
+        type: "issue.skipped",
+        runId,
+        issueKey,
+        reason: "selector_rejected",
+      }, runsRoot);
+
+      continue;
+    }
+  }
     const attemptNumber = attemptCount + 1;
     updatePhase(runId, "fixing", runsRoot, { currentIssueKey: issueKey });
     const result = await runFix(runId, runsRoot, issue, attemptNumber, options);
@@ -284,6 +336,10 @@ export async function attemptFix(runId, runsRoot, issue, attemptNumber, options 
     sleep,
   } = options;
   const manifest = buildManifest(runId, issue, attemptNumber, baseCommit);
+  writeHandoff(manifest, runsRoot);
+  updatePhase(runId, "handoff_written", runsRoot, {
+    currentIssueKey: issue.key,
+  });
   return fixIssue({
     manifest,
     repoRoot,
