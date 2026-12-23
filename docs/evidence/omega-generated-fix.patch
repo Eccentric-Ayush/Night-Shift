@@ -1,0 +1,18 @@
+commit 5fe63b3e10cf3347f99c4d3878794f619a45ccdb
+Author: Night Shift Fixer <night-shift@localhost>
+Date:   Wed Dec 23 09:11:04 2026 +0530
+
+    Fix OMEGA-LIVE-1: minimal fix for OMEGA-LIVE-1 (night-shift quality gate)
+
+diff --git a/target.js b/target.js
+index 86e73e5..9dd9f7e 100644
+--- a/target.js
++++ b/target.js
+@@ -3,6 +3,7 @@ export function label(value) {
+   switch (value) {
+     case 1:
+       result = "one";
++      break;
+     case 2:
+       result = "two";
+       break;

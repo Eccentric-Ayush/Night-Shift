@@ -1,7 +1,7 @@
 {
   "id": "night-shift-quality-gate",
   "name": "Night Shift Quality Gate",
-  "description": "selector -> durable handoff -> fixer: one safe SonarQube issue is selected, written to a resumable manifest under runs/, then fixed by Tirion and retained only if checks pass.",
+  "description": "Declarative architecture for SonarQube issue review, durable handoff and Omega-supervised Tirion remediation.",
   "entryNodeIds": [
     "input"
   ],
@@ -11,13 +11,13 @@
       "id": "input",
       "kind": "input",
       "label": "Pipeline input",
-      "description": "Initial request to start or resume one quality-gate run."
+      "description": "Start a quality remediation cycle."
     },
     {
       "id": "selector",
       "kind": "agent",
       "label": "Sonar Issue Selector",
-      "description": "Picks one safe low-severity maintainability issue and writes the durable handoff manifest.",
+      "description": "Reviews pre-filtered SonarQube candidates and returns APPROVE or REJECT.",
       "config": {
         "agentId": "sonar-selector",
         "specFile": ".omega/agents/sonar-selector.json"
@@ -27,7 +27,7 @@
       "id": "handoff",
       "kind": "tool",
       "label": "Durable handoff",
-      "description": "Atomically persists runs/<run-id>/state.json, handoff.json and events.jsonl via src/ledger.js so any restart resumes the same run and issue.",
+      "description": "Persists state, handoff manifests and timestamped events through the Node.js scheduler.",
       "config": {
         "tool": "ledger",
         "module": "src/ledger.js",
@@ -38,7 +38,7 @@
       "id": "fixer",
       "kind": "agent",
       "label": "Tirion Fixer",
-      "description": "Consumes the manifest, applies the minimal fix through Tirion, and retains it only when all required checks pass.",
+      "description": "Delegates remediation to Tirion through the Omega subagent supervisor. Retains changes only after validation.",
       "config": {
         "agentId": "tirion-fixer",
         "specFile": ".omega/agents/tirion-fixer.json"
@@ -48,7 +48,7 @@
       "id": "final",
       "kind": "output",
       "label": "Final output",
-      "description": "Stable workflow result returned to callers.",
+      "description": "Returns the remediation outcome for downstream publishing and verification.",
       "config": {
         "inputFrom": "nodes.fixer"
       }

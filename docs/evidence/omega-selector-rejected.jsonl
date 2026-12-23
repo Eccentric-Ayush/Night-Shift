@@ -1,0 +1,5 @@
+{"protocol": "omega-events/v1", "type": "run.started", "at": "2026-12-23T03:47:58.418Z", "run_id": "run_c17695c9-b5b6-46f5-895f-2a40563c20a7", "trace_id": "trace_910741e2-25e0-428b-a1c6-04f828d0a103"}
+{"protocol": "omega-events/v1", "type": "model.delta", "at": "2026-12-23T03:48:00.923Z"}
+{"protocol": "omega-events/v1", "type": "model.completed", "at": "2026-12-23T03:48:00.932Z"}
+{"protocol": "omega-events/v1", "type": "turn.completed", "at": "2026-12-23T03:48:00.945Z"}
+{"protocol": "omega-events/v1", "type": "run.finished", "at": "2026-12-23T03:48:00.961Z", "status": "completed", "output": "REJECT"}

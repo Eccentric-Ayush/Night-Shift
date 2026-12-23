@@ -2,7 +2,11 @@ import path from "node:path";
 import { resolveBinOnce, runCapture } from "./bins.js";
 
 export function parseSelectorResult(response) {
-  if (response.timedOut || response.exitCode !== 0) {
+  if (response.timedOut) {
+    throw new Error("Omega selector timed out");
+  }
+
+  if (response.exitCode !== 0) {
     throw new Error("Omega selector execution failed");
   }
 
@@ -67,9 +71,9 @@ export async function reviewCandidate(
         ".omega/agents/sonar-selector.json"
       ),
       "--backend",
-      "nvidia",
+      process.env.NS_SELECTOR_BACKEND || "nvidia",
       "--model",
-      "qwen/qwen4-35b-a3b",
+      process.env.NS_SELECTOR_MODEL || "qwen/qwen4-35b-a3b",
       "--no-mcp",
       "--input",
       JSON.stringify(candidate),
@@ -77,7 +81,7 @@ export async function reviewCandidate(
     ],
     {
       cwd: repoRoot,
-      timeoutMs: 120000,
+      timeoutMs: 300000,
     }
   );
 

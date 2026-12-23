@@ -3,21 +3,21 @@ import assert from "node:assert/strict";
 import {
   mkdtempSync,
   writeFileSync,
-  readFileSync,
   existsSync,
+  mkdirSync,
+  copyFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { fixIssue } from "../src/fixer.js";
+import { processCycle } from "../src/scheduler.js";
 import {
   createRun,
-  writeHandoff,
   readEvents,
 } from "../src/ledger.js";
 
-test("live Omega delegates a real code fix to Tirion", {
+test("live Omega selector and Tirion fixer complete remediation", {
   skip: process.env.NS_LIVE_TEST !== "1",
   timeout: 1500000,
 }, async () => {
@@ -90,37 +90,66 @@ test("labels remain correct", () => {
 
   createRun(runId, runsRoot);
 
-  const manifest = {
-    schemaVersion: 1,
-    runId,
-    phase: "selected",
-    issue: {
-      key: "OMEGA-LIVE-1",
-      rule: "javascript:S128",
-      severity: "MAJOR",
-      type: "CODE_SMELL",
-      filePath: "target.js",
-      line: 4,
-      message: "Add the missing break after case 1.",
-    },
-    baseCommit,
-    attempts: 1,
-    requiredChecks: ["npm test"],
-    createdAt: new Date().toISOString(),
+  const issue = {
+    key: "OMEGA-LIVE-1",
+    rule: "javascript:S128",
+    severity: "BLOCKER",
+    type: "CODE_SMELL",
+    component: "live:target.js",
+    line: 4,
+    impacts: [],
+    message: "Add the missing break after case 1.",
   };
 
-  writeHandoff(manifest, runsRoot);
+  const agentDir = path.join(repoRoot, ".omega", "agents");
+  mkdirSync(agentDir, { recursive: true });
 
-  const result = await fixIssue({
-    manifest,
-    repoRoot,
+  copyFileSync(
+    path.resolve(".omega/agents/sonar-selector.json"),
+    path.join(agentDir, "sonar-selector.json")
+  );
+
+  await processCycle(
+    runId,
     runsRoot,
-  });
+    async () => [issue],
+    "live-project",
+    "main",
+    undefined,
+    {
+      repoRoot,
+      baseCommit,
+      publish: false,
+    }
+  );
 
-  console.log("Fix outcome:", result);
+  const ledger = readEvents(runId, runsRoot);
 
-  assert.equal(result.success, true);
+  const review = ledger.findIndex(
+    e => e.type === "selector.reviewed" &&
+         e.decision === "APPROVE"
+  );
+
+  const handoff = ledger.findIndex(
+    e => e.type === "handoff.written"
+  );
+
+  const retained = ledger.findIndex(
+    e => e.type === "fix.retained"
+  );
+
+  assert.ok(review >= 0, "Selector must approve");
+  assert.ok(handoff > review, "Handoff must follow review");
+  assert.ok(retained > handoff, "Fix must follow handoff");
+
+  const result = {
+    success: true,
+    commit: ledger[retained].commit,
+  };
+
   assert.ok(result.commit);
+  console.log("Selector:", ledger[review]);
+  console.log("Fix outcome:", result);
 
   const sessionStore = path.join(
     runsRoot,
