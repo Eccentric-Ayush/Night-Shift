@@ -334,3 +334,112 @@ test("scheduler passes normalized file path to publisher", async () => {
     assert.equal(publishedIssue.rule, "javascript:S128");
   });
 });
+
+test("selector approval allows fixer execution", async () => {
+  await withTempRuns(async (runsRoot, options) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: async () => [mockIssues[0]],
+      ...options,
+      reviewCandidate: async () => ({
+        approved: true,
+        decision: "APPROVE",
+        omegaRunId: "omega-approved",
+      }),
+    });
+
+    const events = readEvents(runId, runsRoot);
+
+    const review = events.findIndex(
+      e => e.type === "selector.reviewed"
+    );
+
+    const fix = events.findIndex(
+      e => e.type === "fix.attempted"
+    );
+
+    assert.ok(review >= 0);
+    assert.ok(fix > review);
+    assert.equal(events[review].decision, "APPROVE");
+  });
+});
+
+test("selector rejection prevents fixer execution", async () => {
+  await withTempRuns(async (runsRoot, options) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: async () => [mockIssues[0]],
+      ...options,
+      reviewCandidate: async () => ({
+        approved: false,
+        decision: "REJECT",
+        omegaRunId: "omega-rejected",
+      }),
+    });
+
+    const events = readEvents(runId, runsRoot);
+
+    assert.ok(events.some(
+      e => e.type === "selector.reviewed" &&
+           e.decision === "REJECT"
+    ));
+
+    assert.ok(events.some(
+      e => e.type === "issue.skipped" &&
+           e.reason === "selector_rejected"
+    ));
+
+    assert.equal(
+      countAttemptsForIssue(runId, runsRoot, "ISSUE-1"),
+      0
+    );
+  });
+});
+
+test("selector failure stops cycle without fix attempts", async () => {
+  await withTempRuns(async (runsRoot, options) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: async () => mockIssues,
+      ...options,
+      reviewCandidate: async () => {
+        throw new Error("Omega unavailable");
+      },
+    });
+
+    const events = readEvents(runId, runsRoot);
+
+    assert.ok(events.some(
+      e => e.type === "selector.failed"
+    ));
+
+    assert.ok(!events.some(
+      e => e.type === "fix.attempted"
+    ));
+  });
+});
+
+test("invalid selector verdict fails closed", async () => {
+  await withTempRuns(async (runsRoot, options) => {
+    const runId = await runScheduler({
+      runsRoot,
+      sonarClient: async () => [mockIssues[0]],
+      ...options,
+      reviewCandidate: async () => ({
+        approved: true,
+        decision: "REJECT",
+        omegaRunId: "omega-invalid",
+      }),
+    });
+
+    const events = readEvents(runId, runsRoot);
+
+    assert.ok(events.some(
+      e => e.type === "selector.failed"
+    ));
+
+    assert.ok(!events.some(
+      e => e.type === "fix.attempted"
+    ));
+  });
+});

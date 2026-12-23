@@ -18,6 +18,7 @@ export const PHASES = Object.freeze([
   "rejected",
   "skipped",
   "no_candidate",
+  "selector_failed",
 ]);
 
 export function runDir(runId, runsRoot = "runs") {
